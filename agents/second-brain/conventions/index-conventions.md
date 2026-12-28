@@ -15,32 +15,32 @@ Use Markdown headings for the main PARA directories and nested lists for their c
 Example:
 
 ```markdown
-# Second Brain — Índice
+# Second Brain — Index
 
 ## 00 - Inbox
 
-Información pendiente de procesar.
+Information awaiting processing.
 
 ## 01 - Projects
 
-- ProyectoA/
-- ProyectoB/
+- ProjectA/
+- ProjectB/
 
 ## 02 - Areas
 
-- DesarrolloProfesional/
+- ProfessionalDevelopment/
 
 ## 03 - Resources
 
-- Desarrollo de software/
+- Software development/
   - Design/
-    - DesarrolloDeSoftwareDesignAccessibility
-    - DesarrolloDeSoftwareDesignAnimations
-    - DesarrolloDeSoftwareDesignColors
+    - SoftwareDevelopmentDesignAccessibility
+    - SoftwareDevelopmentDesignAnimations
+    - SoftwareDevelopmentDesignColors
 
 ## 04 - Archives
 
-- ProyectoFinalizado/
+- CompletedProject/
 ```
 
 ## Formatting Rules

@@ -158,29 +158,47 @@ Do not automatically extract lessons or generate reusable knowledge from complet
 
 Follow `conventions/index-conventions.md`.
 
-Update the index after authorised operations that change note locations or repository structure.
+Use the deterministic index generator for all authorised index maintenance operations. Execute its commands from the agent workspace root.
 
-Use the deterministic index generator for authorised index maintenance.
+### Update Mode
 
-From the agent workspace root, execute:
+Update `vault/index.md` after authorised operations that change note locations or repository structure, including partially completed operations that have produced structural changes.
 
 ```bash
 python3 skills/second-brain-organise/scripts/rebuild_index.py --vault vault
 ```
 
-Interpret the structured JSON result and the exit code. A successful update returns `updated` or `unchanged`.
+The script generates the expected index, compares it with the existing file, and updates it only when necessary. It verifies the result internally.
 
-For read-only verification, use:
+Do not run a separate read-only verification after a successful update.
+
+### Read-Only Check Mode
+
+Use this mode only when an explicit read-only index verification is requested.
 
 ```bash
 python3 skills/second-brain-organise/scripts/rebuild_index.py --vault vault --check
 ```
 
-Exit code 0 indicates success, 1 indicates an outdated index during verification, and 2 indicates an execution or validation error.
+The script compares the expected index with the existing file without creating or modifying any files.
 
-Report failures without changing the directory structure or modifying the script. Reconcile outdated indexes only within authorised operations.
+### Result Handling
 
-Verify the index against the filesystem, including after partially completed operations.
+Interpret the exit code and the structured JSON response returned by the script.
+
+| Exit code | Status | Meaning |
+|---|---|---|
+| 0 | `updated` | Index successfully updated and verified. |
+| 0 | `unchanged` | No update was necessary. |
+| 0 | `valid` | Read-only verification succeeded. |
+| 1 | `outdated` | The index is missing or outdated. |
+| 2 | `error` | Execution or validation failed. |
+
+- For successful results, continue the authorised operation.
+- For `outdated`, report the discrepancy and update the index only if authorised.
+- For errors, report the failure without modifying the script or directory structure.
+
+Do not consider a partially completed operation fully successful merely because the index was updated successfully.
 
 Do not perform independent or scheduled index maintenance.
 
