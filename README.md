@@ -1,0 +1,318 @@
+# Agentic Second Brain
+
+## Overview
+
+Agentic Second Brain is a self-hosted, multi-agent knowledge
+management system built with OpenClaw, Obsidian and Telegram.
+
+It combines conversational AI with a persistent Markdown knowledge
+repository, allowing users to capture, organise and retrieve
+practical information while maintaining control over their knowledge.
+
+## Motivation
+
+Throughout personal and professional development, valuable knowledge
+is continuously acquired from books, courses, technical documentation,
+software projects, professional experiences, social media, online
+resources and conversations.
+
+However, this information often becomes fragmented across different
+platforms, documents and applications, making it difficult to retrieve
+and reuse when needed.
+
+Agentic Second Brain addresses this problem by providing a centralised
+knowledge management system that reduces the friction between discovering
+valuable information, preserving it and applying it to future projects
+and decisions.
+
+Its purpose is not to accumulate knowledge indiscriminately, but to
+build a practical, evolving repository of selected information that
+supports continuous learning, creativity and professional development.
+
+## Methodological Foundations
+
+The project is inspired by three complementary concepts:
+
+- [Building a Second Brain](https://fortelabs.com/blog/basboverview/)
+  by Tiago Forte: a methodology for personal knowledge management.
+- [PARA](https://fortelabs.com/blog/para) by Tiago Forte:
+  organising information into Projects, Areas, Resources and Archives.
+- CODE by Tiago Forte: Capture, Organize, Distill and Express.
+
+The architecture is also influenced by
+[Andrej Karpathy's LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f),
+which explores persistent knowledge repositories maintained by
+language model agents.
+
+Agentic Second Brain adapts these concepts through a human-controlled,
+multi-agent workflow focused on practical knowledge management.
+
+## Features
+
+- Natural-language interaction through Telegram.
+- Multimodal capture from text, images and references.
+- Explicit, user-controlled Inbox processing.
+- PARA-based knowledge organisation.
+- Duplicate detection and note consolidation.
+- Meaningful relationships between existing notes.
+- Hierarchical index maintenance.
+- Context-aware knowledge retrieval.
+- Human approval for repository restructuring.
+- Visual colour palettes and copyable external references.
+- Persistent, editable Markdown notes.
+
+## Architecture
+
+Agentic Second Brain was developed as a specialised knowledge management
+capability within an existing multi-agent system powered by OpenClaw.
+
+The existing assistant acts as a general-purpose conversational interface
+and orchestrator, handling multiple responsibilities through its own
+skills and delegation to specialised agents when appropriate.
+
+To integrate knowledge management without interfering with its existing
+responsibilities, a dedicated agent was introduced:
+
+- **Assistant:** the conversational entry point, responsible for
+  interpreting user requests, delegating specialised operations and
+  communicating their results.
+- **Second Brain Agent:** a specialised agent responsible for capturing,
+  organising and retrieving knowledge through dedicated skills and
+  persistent instructions.
+
+This repository focuses exclusively on the implementation of the Second
+Brain Agent and its integration with the existing assistant. Other
+capabilities of the broader agentic system are outside the scope of
+this project.
+
+```mermaid
+flowchart TD
+    U[User] <-->|Natural language| T[Telegram]
+    T <--> A[Assistant / Orchestrator]
+
+    subgraph SB["Second Brain Agent"]
+        C[Capture - Manage Inbox]
+        O[Organise - Manage notes and index]
+        R[Retrieve - Read only]
+    end
+
+    A <-->|Task delegation and results| SB
+    SB <-->|Read / Write| V[(Markdown Vault)]
+    U <-->|Browser via SSH tunnel| I["Obsidian Desktop - LinuxServer.io container"]
+    I <-->|Read / Write| V
+```
+
+The architecture provides two complementary interaction mechanisms
+over the same persistent knowledge repository:
+
+- **Agentic interaction:** users delegate knowledge management operations
+  through natural language, including information capture, organisation,
+  consolidation and retrieval.
+- **Direct interaction:** users can independently browse, verify, edit
+  and manage their notes through Obsidian whenever necessary.
+
+Obsidian runs on the VPS using the LinuxServer.io Docker image, which
+provides browser access to the desktop application through an SSH tunnel.
+
+The main advantage of this approach is that routine knowledge management
+operations can be delegated to AI agents while preserving full user
+control over the underlying information.
+
+Knowledge remains accessible and editable independently of the agents,
+conversational sessions and language models.
+
+## Technology Stack
+
+| Component                | Technology          |
+| ------------------------ | ------------------- |
+| Agent orchestration      | OpenClaw            |
+| Language models          | OpenAI              |
+| Conversational interface | Telegram            |
+| Knowledge interface      | Obsidian            |
+| Storage                  | Markdown            |
+| Infrastructure           | Docker and VPS      |
+| Remote visual access     | SSH port forwarding |
+| Knowledge methodology    | PARA and CODE       |
+
+The model selection is configurable and is not part of the
+knowledge storage format.
+
+## Agent Design
+
+### Assistant
+
+The assistant interprets requests, delegates knowledge management
+operations and communicates results and clarification questions.
+
+It does not directly manage the knowledge vault.
+
+### Second Brain
+
+The specialised agent has three independent skills:
+
+| Skill    | Responsibility                                                   |
+| -------- | ---------------------------------------------------------------- |
+| Capture  | Convert explicitly selected information into Inbox notes.        |
+| Organise | Classify, consolidate and relate notes; maintain the index.      |
+| Retrieve | Search and apply stored information without modifying the vault. |
+
+Persistent instructions define the agent's responsibilities,
+operational boundaries and authorisation rules.
+
+Formatting conventions are maintained separately from operational
+procedures.
+
+## Knowledge Management
+
+The repository follows Tiago Forte's PARA methodology:
+
+- **Inbox:** information awaiting processing.
+- **Projects:** information supporting defined objectives.
+- **Areas:** ongoing responsibilities.
+- **Resources:** reusable information and references.
+- **Archives:** inactive information worth preserving.
+
+A hierarchical index supports navigation, classification and
+targeted retrieval.
+
+The directory structure is defined by the owner. The agent may
+propose changes but requires explicit authorisation to apply them.
+
+## Design Decisions
+
+### Human-controlled knowledge management
+
+Information is captured and processed only when explicitly requested.
+Ordinary conversations and generated answers are not automatically
+stored.
+
+### Separation of responsibilities
+
+Interaction, knowledge management and persistence are handled by
+separate components.
+
+### Selective context loading
+
+Agents consult the relevant skills, conventions, index and notes
+instead of loading the complete knowledge repository.
+
+### File-based persistence
+
+Knowledge is stored independently of conversational sessions and
+model providers.
+
+### Independent delegated operations
+
+Delegated requests were verified to use independent sessions in
+the reference deployment, reducing reliance on previous
+conversational context.
+
+### Instruction-driven implementation
+
+The system combines existing software with specialised agent
+instructions, skills, configuration and knowledge organisation rules.
+
+## Usage Examples
+
+### Capture
+
+> Create a note with this colour palette for future web designs.
+
+The agent extracts the colour values, preserves the source and
+creates a structured note in the Inbox.
+
+### Organise
+
+> Process my Second Brain Inbox.
+
+The agent classifies notes, consolidates duplicates, establishes
+useful relationships and updates the index.
+
+### Retrieve
+
+> Do I have a colour palette suitable for a dark sports website?
+
+The agent retrieves relevant stored information and recommends
+an appropriate reference.
+
+### Clarification
+
+When information does not fit an authorised destination, the agent
+asks the owner for a decision instead of creating directories
+autonomously.
+
+## Functional Validation
+
+The reference deployment was validated through manual,
+end-to-end functional tests.
+
+| Capability                             | Result |
+| -------------------------------------- | ------ |
+| Image-based capture                    | Passed |
+| Note formatting                        | Passed |
+| Hierarchical naming                    | Passed |
+| Metadata preservation                  | Passed |
+| PARA classification                    | Passed |
+| Index maintenance                      | Passed |
+| Visual design references               | Passed |
+| Duplicate detection and consolidation  | Passed |
+| Relationships between notes            | Passed |
+| Retrieval from a new assistant session | Passed |
+| Authorised structural changes          | Passed |
+
+The visual formatting of existing palette notes was also
+successfully updated using revised formatting conventions.
+
+These results describe functional tests of the reference
+deployment, not an automated test suite or a comprehensive
+security audit.
+
+## Repository Structure
+
+```text
+agents/
+  assistant/
+  second-brain/
+    conventions/
+    skills/
+docs/
+examples/
+assets/
+```
+
+The public repository contains adapted agent instructions,
+reusable skills, formatting conventions and illustrative examples.
+
+Personal notes, credentials, conversation histories and the
+private operational vault are excluded.
+
+## Getting Started
+
+See the [setup guide](docs/setup.md) for deployment requirements,
+agent configuration and vault initialisation.
+
+See [examples](examples/) for illustrative knowledge organisation
+and note formatting.
+
+## Future Improvements
+
+- Dedicated mobile interface.
+- Additional knowledge management workflows driven by real needs.
+
+## References
+
+- [OpenClaw](https://openclaw.ai/)
+- [Obsidian](https://obsidian.md/)
+- [Agent Skills](https://agentskills.io/)
+- [The PARA Method — Tiago Forte](https://fortelabs.com/blog/para)
+- [LinuxServer.io Obsidian](https://docs.linuxserver.io/images/docker-obsidian/)
+
+The project is inspired by the LLM Wiki pattern and adapted
+to a human-controlled, file-based knowledge management workflow.
+
+## License
+
+This project's original instructions, skills and documentation
+are released under the [MIT License](LICENSE).
+
+Third-party software retains its respective license.

@@ -1,0 +1,36 @@
+# Private knowledge and memory
+vault/
+memory/
+MEMORY.md
+USER.md
+.obsidian/
+
+# Credentials and runtime configuration
+.env
+.env.*
+!.env.example
+openclaw.json
+*.sqlite
+*.sqlite-*
+*.jsonl
+
+# Backups and temporary files
+*.bak
+*.bak-*
+*.log
+*.tmp
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Python environment and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Private deployment configuration
+deploy.env
