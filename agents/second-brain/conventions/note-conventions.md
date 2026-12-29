@@ -14,7 +14,7 @@ Localise note titles, content and section headings to the owner's preferred lang
 
 The following template uses English for illustration.
 
-Include the Sources section only when external URLs exist.
+Include the Sources section when external URLs exist or when numbered references are needed to distinguish multiple sources.
 Include the Relationships section only when meaningful relationships exist.
 
 ````markdown
@@ -57,7 +57,7 @@ https://example.com
 - `created`: original creation date.
 - `updated`: date of the latest content modification.
 - `tags`: relevant cross-cutting labels. Do not duplicate the directory hierarchy unnecessarily.
-- `sources`: original URLs, identifiable source references, or vault-relative paths to retained source files.
+- `sources`: a flat, deduplicated list of original URLs, identifiable source references, and vault-relative paths to every retained attachment referenced by the note. Keep actual reference values unchanged; do not prefix them with reference numbers.
 
 Use absolute dates in `YYYY-MM-DD` format.
 
@@ -119,7 +119,9 @@ Attachments are optional supporting files, not information notes.
 - Do not reproduce the internal PARA directory hierarchy inside the attachments directory.
 - Preserve the original file and its extension. Never overwrite an unrelated file.
 - Reference verified local files through their vault-relative paths.
-- Include retained source file paths in the sources metadata where applicable, preserving existing external source URLs.
+- Register every retained attachment referenced by the note in `sources`, using its exact verified vault-relative path. This is mandatory even when the file is also embedded or linked in the body. Preserve existing external URLs and other sources.
+- A note may have any number of attachments. When extending it, retain existing valid attachment references and add newly authorised files without replacing the existing list. Reuse an identical file if appropriate; do not confuse a note consolidation with a filename conflict between attachments.
+- Keep each attachment associated with the relevant item or subsection in the body. When relocating it, replace the old path in both `sources` and affected links only after verifying the destination.
 - Embed images when useful, for example `![[attachments/Resources/Example.png]]`.
 - Link to other files, for example `[[attachments/Resources/Reference.pdf]]`.
 - Update affected references and source metadata when an attachment is relocated.
@@ -135,7 +137,7 @@ Attachments are optional supporting files, not information notes.
 - Place each URL in its own plain fenced code block to enable copying.
 - Preserve original URLs accurately and associate them with the relevant content.
 - Never invent sources or claim verification that did not occur.
-- Omit this section when no external URLs exist.
+- Omit this section only when neither external URLs nor numbered references are needed.
 
 Example:
 
@@ -147,6 +149,72 @@ Example source — External publication
 ```
 https://example.com
 ```
+````
+
+## Consolidated Reference Collections
+
+Extend an existing note when new information serves the same practical purpose. A collection may grow to contain multiple items, sources, and retained attachments. Do not create a separate note merely because a new source or attachment is introduced.
+
+- Group related items into meaningful subsections as the collection grows. Derive categories from the information itself; do not impose a fixed taxonomy or create additional repository directories for note subsections.
+- Preserve existing relevant items, sources, metadata, attachments, and relationships. Add new information without overwriting previously retained references. Merge genuinely duplicate items or exact source values while preserving all distinct evidence.
+- When a note combines multiple distinct sources, assign each source a stable numeric reference, such as `[1]`, `[2]`, and `[3]`. Place the appropriate reference beside each item or statement that it supports; use multiple references when useful. Never imply that a source supports unrelated content.
+- In the localised Sources section, map each number to one descriptive source entry and its exact URL, retained attachment link, or identifiable source reference. Keep each external URL in its own plain fenced code block. For a retained attachment, use its verified vault-relative wikilink; it may additionally be embedded next to the relevant item.
+- Keep the YAML `sources` list flat, deduplicated, and unnumbered. Numbered labels belong to the body, not the metadata. Every numbered source must correspond to an actual entry in `sources`.
+- When extending an already numbered collection, reuse existing numbers for the same source and append new numbers after the highest existing number. Do not renumber references merely because items are reorganised. If an existing note was not numbered, assign numbers when introducing the multi-source format, preserving known associations.
+- If the association of existing content with a source is uncertain, preserve the reference and acknowledge the uncertainty rather than inventing a connection. Single-source notes do not require numeric references.
+
+Example (illustrative excerpts of a single thematic note):
+
+````markdown
+---
+title: "Animation and interaction references"
+created: YYYY-MM-DD
+updated: YYYY-MM-DD
+tags: []
+sources:
+  - https://example.com/entrance
+  - https://example.com/hover
+  - attachments/Resources/ScrollReference.png
+---
+
+# Animation and interaction references
+
+## Summary
+
+Visual references for future interface designs.
+
+## Content
+
+### Entrance animations
+
+- Staggered reveal of content cards [1].
+
+### Hover effects
+
+- Subtle expansion of a link underline [2].
+
+### Scroll interactions
+
+- Progressive reveal of a section as it enters the viewport [3].
+  ![[attachments/Resources/ScrollReference.png]]
+
+## Sources
+
+**[1] Entrance animation reference**
+
+```
+https://example.com/entrance
+```
+
+**[2] Hover effect reference**
+
+```
+https://example.com/hover
+```
+
+**[3] Retained scroll interaction reference**
+
+[[attachments/Resources/ScrollReference.png]]
 ````
 
 ## Hexadecimal Colour Values
@@ -199,7 +267,7 @@ When updating an existing note:
 
 - Preserve its original creation date.
 - Update the modification date when its content changes.
-- Maintain relevant sources, metadata, and relationships.
+- Maintain relevant sources, metadata, attachments, and relationships; reconcile older notes by registering their existing verified retained attachments in `sources` when updating them.
 - Preserve existing information unless its correction or removal has been authorised.
 - Avoid duplicate content.
 

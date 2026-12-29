@@ -18,7 +18,7 @@ Capture information that the owner considers relevant, interesting, or potential
 5. Apply the established metadata and naming conventions.
 6. Retain original attachments only when explicitly requested, using `scripts/manage_attachment.py` as described in the Attachment Storage section of this skill.
 7. Save the note in `vault/00 - Inbox/` using `scripts/save_note.py` as described in the Note Storage section of this skill.
-8. Verify the resulting note and any requested attachment references.
+8. Verify the resulting note, its source associations, and that every retained attachment is registered in `sources` and referenced correctly.
 9. Confirm the capture briefly in the owner's preferred language.
 
 ## Input Handling
@@ -77,8 +77,8 @@ Check for filename conflicts before writing. Never overwrite unrelated notes.
 
 If a conflicting Inbox note exists, read it before deciding how to proceed.
 
-- If it already contains the same information and intended purpose, report the existing capture without duplicating it. Incorporate any explicitly requested new attachments when appropriate.
-- If the information belongs to the same note, consolidate it while preserving existing content and metadata.
+- If it already contains the same information and intended purpose, report the existing capture without duplicating it. Incorporate distinct relevant sources and any explicitly requested new attachments, preserving existing ones.
+- If the information belongs to the same note, extend it as described in the Consolidated Reference Collections section of `conventions/note-conventions.md`, preserving existing content, source associations, metadata, and attachments.
 - If it has a different purpose or subject, choose a distinct descriptive filename.
 
 ### Attachment Storage
@@ -100,7 +100,7 @@ Interpret the JSON response and exit code:
 | 0 | `reused` | Existing retained file verified; no new copy needed. |
 | 2 | `error` | Validation or storage failed. |
 
-Use the returned vault-relative `path` in the note's source metadata and attachment references, as applicable. Never invent the path or claim a file was retained on an error or missing result. Report conflicts without overwriting or bypassing the script.
+Register each returned vault-relative `path` in the note's `sources` metadata and link or embed it beside the relevant information as described in the Local Attachments section of `conventions/note-conventions.md`. A note may have multiple retained attachments; append new verified paths while preserving the previous entries. Reuse an identical file when appropriate. Never invent a path or claim a file was retained on an error or missing result. A file conflict means a different file already occupies the requested path, not that the note already contains attachments. Report genuine conflicts without overwriting or bypassing the script.
 
 Capture must not use `prepare-move` or `finalise-move`, create attachment directories, or delete an original file.
 

@@ -53,18 +53,18 @@ Do not use a PARA root directory merely as a fallback for unresolved classificat
 
 For each pending note:
 
-1. Read the captured note.
+1. Read the captured note and record its SHA-256 digest as described in the Inbox Finalisation section of this skill.
 2. Identify its purpose and relevant information.
 3. Determine its appropriate PARA destination.
 4. Consult `vault/index.md` to identify existing related categories and notes.
 5. Determine whether to create a permanent note or extend an existing one.
-6. Distil and structure the information according to `conventions/note-conventions.md`.
+6. Distil and structure the information according to `conventions/note-conventions.md`. When extending an existing note, follow its Consolidated Reference Collections section and the Distillation and Consolidation section of this skill.
 7. Assign the appropriate hierarchical filename.
-8. Preserve relevant metadata, sources, and user-provided context.
+8. Preserve relevant metadata, all existing and incoming sources, retained attachment references, and user-provided context.
 9. Prepare any authorised attachment relocation using `scripts/manage_attachment.py` as described in the Attachment Organisation section of this skill.
-10. Save and verify the resulting permanent content using `scripts/save_note.py` as described in the Note Storage section of this skill.
-11. Remove the processed Inbox entry only after confirming that its relevant information has been successfully transferred, including verified attachment references.
-12. Finalise prepared attachment relocations as described in the Attachment Organisation section of this skill, only after affected references have been updated and verified, including any removed Inbox entries.
+10. Save and verify the resulting permanent content using `scripts/save_note.py` as described in the Note Storage section of this skill. Record the verified destination digest as described in the Inbox Finalisation section.
+11. After confirming that the relevant information has been successfully transferred, including verified attachment references, use `skills/second-brain-organise/scripts/finalise_inbox_note.py` as described in the Inbox Finalisation section of this skill.
+12. Finalise prepared attachment relocations as described in the Attachment Organisation section of this skill, only after affected references have been updated and verified, including successful Inbox finalisation where applicable.
 
 After processing Inbox, follow the Index Maintenance section of this skill when changes require an index update.
 
@@ -107,9 +107,43 @@ Interpret the JSON response and exit code:
 | 0 | `unchanged` | No content or metadata change was necessary. |
 | 2 | `error` | Validation or storage failed. |
 
-For successful results, continue the authorised operation. Before removing an Inbox entry, verify that its relevant information has been preserved, including any required attachment references. A successful storage result alone does not establish semantic completeness.
+For successful results, continue the authorised operation. Before removing an Inbox entry, verify that its relevant information, original sources, and retained attachments have been preserved and are correctly associated with the relevant content. A successful storage result alone does not establish semantic completeness.
 
 For errors or missing results, report the failure, preserve the affected Inbox entry, and do not bypass the script by writing the note directly.
+
+## Inbox Finalisation
+
+Use `skills/second-brain-organise/scripts/finalise_inbox_note.py` exclusively to remove a processed Inbox note during authorised Inbox processing. Do not delete the note directly.
+
+Record the source note's SHA-256 digest when first reading it, before classification and consolidation. After a successful `save_note.py` result, read and verify the permanent destination's content and record its SHA-256 digest. Compute each digest immediately before and after the corresponding read; retain it only when both values match. Run commands from the agent workspace root, for example:
+
+```bash
+sha256sum -- "vault/00 - Inbox/ExampleNote.md"
+sha256sum -- "vault/03 - Resources/Design/DesignExampleNote.md"
+```
+
+Use the actual paths and the 64-character hexadecimal digests returned by the commands. Do not invent digests or recalculate them merely to bypass a verification failure. If either note changes, reread it, re-evaluate the transfer and verify the new content before attempting finalisation again.
+
+Only after confirming that the permanent note preserves the relevant information, metadata, sources and attachment references, execute:
+
+```bash
+python3 skills/second-brain-organise/scripts/finalise_inbox_note.py --vault vault \
+  --source "00 - Inbox/ExampleNote.md" \
+  --destination "03 - Resources/Design/DesignExampleNote.md" \
+  --source-sha256 "<verified source digest>" \
+  --destination-sha256 "<verified destination digest>"
+```
+
+Replace both example paths and both digest placeholders with the actual vault-relative paths (without the `vault/` prefix) and verified digests. The source must be directly inside Inbox; the destination must be an existing permanent PARA note outside Inbox. The script validates both note files and their digests, verifies every registered attachment in the destination's `sources` metadata, and requires every incoming registered attachment to remain represented by the same path or a relocated file with the same filename and SHA-256 digest. It removes only the source after these checks pass. It does not interpret body Markdown to discover attachments. Before calling it, ensure that every retained attachment referenced by the destination is registered in `sources`, including any verified attachments from older notes, and that body links, source associations, and relevant information have been preserved. It does not remove attachments or rebuild the index. Do not run concurrent vault-writing operations during finalisation.
+
+Interpret the JSON response and exit code:
+
+| Exit code | Status | Meaning |
+|---|---|---|
+| 0 | `finalised` | Source removed after validation and verification. |
+| 2 | `error` | Validation or finalisation failed. |
+
+Proceed to attachment finalisation only after a successful result for the affected Inbox entry. For errors or missing results, report the failure accurately, inspect the current state if the outcome is uncertain, and do not bypass the script by deleting the Inbox note directly. Preserve the affected entry on failed verification. Maintain the index for any authorised structural changes as described in the Index Maintenance section of this skill, including partially completed operations.
 
 ## Distillation and Consolidation
 
@@ -126,6 +160,14 @@ Preserve information that contributes practical value.
 Read an existing note before modifying it.
 
 Preserve unrelated content and its original creation date.
+
+When extending an existing thematic note, apply the Consolidated Reference Collections section of `conventions/note-conventions.md`:
+
+- Read and consolidate the existing note instead of replacing its content or creating another note merely because a different source or attachment is introduced.
+- Group the combined collection into meaningful thematic subsections as it grows. Preserve distinct items and their evidence; do not enforce a fixed taxonomy or modify repository directories.
+- Merge the existing and incoming `sources` lists without dropping valid original URLs, identifiable references, or retained attachment paths. Deduplicate identical entries only. Retain the previous attachment references and add any newly retained files; a note may have multiple attachments.
+- Associate each item with the correct numbered source reference when there are multiple distinct sources. Preserve existing reference numbers, reuse numbers for the same source, and append new numbers as defined in the conventions. Update the localised Sources section in the same operation.
+- Reconcile verified existing local attachment links with the mandatory `sources` registry when extending older notes. Ensure that each retained attachment is both registered and correctly associated with the corresponding content. Do not invent associations when existing provenance is uncertain.
 
 ## Relationships
 
@@ -148,10 +190,10 @@ Preserve existing valid relationships.
 
 When processing notes with retained attachments:
 
-- Place pending, unshared attachments in the existing attachment category corresponding to the note's PARA destination.
+- Place pending, unshared attachments in the existing attachment category corresponding to the note's PARA destination. Process each incoming retained attachment independently, whether creating or extending a note. Preserve all earlier valid attachments and register each additional verified path in `sources`; the existence of the note or other attachments is not a storage conflict.
 - Preserve shared attachments without unnecessary relocation or duplication. Keep the existing path if other notes still require it.
 - Apply the same principles during authorised restructuring and project archiving.
-- Leave files in their existing location if safe relocation cannot be established.
+- Leave files in their existing location if safe relocation cannot be established. If a distinct file already occupies the requested attachment filename, preserve both files and do not overwrite or invent a path. Keep a verified original path registered if it can be safely retained; report unresolved placement. If the attachment reference or relevant content cannot be safely preserved, leave the affected Inbox entry pending.
 - Do not create additional attachment directories.
 - Do not automatically delete attachments when notes are deleted or become unreferenced.
 
@@ -168,11 +210,11 @@ python3 scripts/manage_attachment.py --vault vault --mode prepare-move \
 
 The script copies the file to the existing category, preserves its filename and contents, verifies SHA-256, and preserves the original. It reuses an identical destination file but rejects a conflict with different content.
 
-After a successful result, use its returned `path` to update the affected links and source metadata with `scripts/save_note.py`. Verify that the relevant information and attachment references have been preserved. Do not remove the original during this stage.
+After a successful result, use its returned `path` to update the affected links and the mandatory `sources` entry with `scripts/save_note.py`. Preserve all unrelated entries and links. Verify that every retained attachment referenced by the note is registered, including existing and newly incorporated files. Do not remove the original during this stage.
 
 ### Finalise relocation
 
-Once the affected notes have been saved and verified, and any obsolete Inbox entry has been safely removed as described in the Inbox Processing section of this skill, finalise with the same source and category:
+Once the affected notes have been saved and verified, and any obsolete Inbox entry has been safely removed as described in the Inbox Finalisation section of this skill, finalise with the same source and category:
 
 ```bash
 python3 scripts/manage_attachment.py --vault vault --mode finalise-move \
