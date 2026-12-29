@@ -17,7 +17,7 @@ Capture information that the owner considers relevant, interesting, or potential
 4. Rewrite it into a clear, accurate, structured Markdown note.
 5. Apply the established metadata and naming conventions.
 6. Retain original attachments only when explicitly requested, following the note conventions.
-7. Save the note in `vault/00 - Inbox/`.
+7. Save the note in `vault/00 - Inbox/` using `scripts/save_note.py` as described in the Note Storage section of this skill.
 8. Verify the resulting note and any requested attachment references.
 9. Confirm the capture briefly in the owner's preferred language.
 
@@ -80,6 +80,39 @@ If a conflicting Inbox note exists, read it before deciding how to proceed.
 - If it already contains the same information and intended purpose, report the existing capture without duplicating it. Incorporate any explicitly requested new attachments when appropriate.
 - If the information belongs to the same note, consolidate it while preserving existing content and metadata.
 - If it has a different purpose or subject, choose a distinct descriptive filename.
+
+### Note Storage
+
+Use `scripts/save_note.py` for all note creation and content updates in Inbox.
+
+From the agent workspace root, supply the complete Markdown note through standard input:
+
+```bash
+python3 scripts/save_note.py --vault vault --mode create \
+  --destination "00 - Inbox/ExampleNote.md" <<'NOTE_EOF'
+<complete Markdown note>
+NOTE_EOF
+```
+
+Supply the destination as a vault-relative path, without the `vault/` prefix.
+
+Replace the example destination and placeholder with the actual filename and complete note, including YAML front matter. Use a quoted here-document delimiter that does not occur on its own line in the note.
+
+- Use `create` for a new note. An existing file is never overwritten by this mode.
+- Use `update` only for an existing Inbox note whose content has been read and which has the same intended purpose. Supply its complete merged content, not only the new information.
+- Supply valid `created` and `updated` dates. Use the current date for a new capture; preserve `created` when updating an existing note. The script sets the modification date on a successful write using the execution environment's current date.
+- Keep destinations directly inside `00 - Inbox/`. Do not use this script to write permanent notes during capture.
+
+Interpret the JSON response and exit code:
+
+| Exit code | Status      | Meaning                                      |
+| --------- | ----------- | -------------------------------------------- |
+| 0         | `created`   | Note created and verified.                   |
+| 0         | `updated`   | Existing note updated and verified.          |
+| 0         | `unchanged` | No content or metadata change was necessary. |
+| 2         | `error`     | Validation or storage failed.                |
+
+Report errors or missing results accurately. Resolve a filename conflict according to the existing conflict handling rules; never bypass the script by writing the note directly.
 
 ## Boundaries
 

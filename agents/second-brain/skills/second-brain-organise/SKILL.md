@@ -61,8 +61,10 @@ For each pending note:
 6. Distil and structure the information according to `conventions/note-conventions.md`.
 7. Assign the appropriate hierarchical filename.
 8. Preserve relevant metadata, sources, and user-provided context.
-9. Save and verify the resulting permanent content.
+9. Save and verify the resulting permanent content using `scripts/save_note.py` as described in the Note Storage section of this skill.
 10. Remove the processed Inbox entry only after confirming that its relevant information has been successfully transferred.
+
+After processing Inbox, follow the Index Maintenance section of this skill when changes require an index update.
 
 When processing multiple notes, maintain an updated working view of the repository so subsequent operations can consider newly incorporated information.
 
@@ -71,6 +73,41 @@ Leave uncertain or unsuccessfully processed entries in Inbox.
 Process independently all entries whose destination can be determined. Do not let an uncertain classification block unrelated entries.
 
 For each unresolved classification, identify the note, explain the uncertainty briefly, and propose a destination when reasonable. Return the clarification request through the same communication or delegation channel from which the request was received. Leave the affected note in Inbox until the owner's decision is received.
+
+## Note Storage
+
+Use `scripts/save_note.py` to create permanent notes and update the content of existing notes during authorised operations. The script does not classify notes, move files, delete Inbox entries, determine relationships, or rebuild the index.
+
+From the agent workspace root, supply the complete Markdown note through standard input:
+
+```bash
+python3 scripts/save_note.py --vault vault --mode create \
+  --destination "03 - Resources/Design/DesignExampleNote.md" <<'NOTE_EOF'
+<complete Markdown note>
+NOTE_EOF
+```
+
+Supply the destination as a vault-relative path, without the `vault/` prefix.
+
+Replace the example destination and placeholder with the actual authorised path and complete note, including YAML front matter. Use a quoted here-document delimiter that does not occur on its own line in the note.
+
+- Use `create` for a new permanent note in an existing authorised destination.
+- Use `update` only for an existing note whose content has been read. Supply its complete consolidated content, preserving unrelated information and valid relationships.
+- Supply valid `created` and `updated` dates. Preserve the original creation date of a promoted note, or the existing permanent note's creation date when consolidating into it. The script sets the modification date on a successful write using the execution environment's current date.
+- The script does not create directories or overwrite existing files in `create` mode.
+
+Interpret the JSON response and exit code:
+
+| Exit code | Status | Meaning |
+|---|---|---|
+| 0 | `created` | Note created and verified. |
+| 0 | `updated` | Existing note updated and verified. |
+| 0 | `unchanged` | No content or metadata change was necessary. |
+| 2 | `error` | Validation or storage failed. |
+
+For successful results, continue the authorised operation. Before removing an Inbox entry, verify that its relevant information has been preserved, including any required attachment references. A successful storage result alone does not establish semantic completeness.
+
+For errors or missing results, report the failure, preserve the affected Inbox entry, and do not bypass the script by writing the note directly.
 
 ## Distillation and Consolidation
 
@@ -137,7 +174,7 @@ When the owner explicitly requests a directory or repository restructuring:
 5. Update hierarchical filenames.
 6. Identify and update affected internal links.
 7. Review relationships and preserve those that remain meaningful.
-8. Update `vault/index.md`.
+8. Update `vault/index.md` as described in the Index Maintenance section of this skill.
 9. Verify the resulting structure, notes, and links.
 
 Do not extend the restructuring beyond its authorised scope.
@@ -150,7 +187,7 @@ Move its existing record into an authorised Archives destination, preserving its
 
 Update affected filenames and links where necessary.
 
-Update `vault/index.md` and verify the resulting structure.
+Update `vault/index.md` as described in the Index Maintenance section of this skill and verify the resulting structure.
 
 Do not automatically extract lessons or generate reusable knowledge from completed projects.
 
