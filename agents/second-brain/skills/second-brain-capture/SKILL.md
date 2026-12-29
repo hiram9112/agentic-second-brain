@@ -16,7 +16,7 @@ Capture information that the owner considers relevant, interesting, or potential
 3. Extract relevant content from the supplied material.
 4. Rewrite it into a clear, accurate, structured Markdown note.
 5. Apply the established metadata and naming conventions.
-6. Retain original attachments only when explicitly requested, following the note conventions.
+6. Retain original attachments only when explicitly requested, using `scripts/manage_attachment.py` as described in the Attachment Storage section of this skill.
 7. Save the note in `vault/00 - Inbox/` using `scripts/save_note.py` as described in the Note Storage section of this skill.
 8. Verify the resulting note and any requested attachment references.
 9. Confirm the capture briefly in the owner's preferred language.
@@ -63,7 +63,7 @@ By default, extract relevant information from supplied files without retaining t
 
 When the owner explicitly requests original file retention:
 
-- Preserve the original in the existing `vault/attachments/` directory.
+- Use `scripts/manage_attachment.py` to store the original in the existing `vault/attachments/` directory.
 - Follow the filename, source and reference conventions.
 - Reuse an existing retained file when appropriate.
 - Verify that the file exists before adding its reference to the note.
@@ -80,6 +80,29 @@ If a conflicting Inbox note exists, read it before deciding how to proceed.
 - If it already contains the same information and intended purpose, report the existing capture without duplicating it. Incorporate any explicitly requested new attachments when appropriate.
 - If the information belongs to the same note, consolidate it while preserving existing content and metadata.
 - If it has a different purpose or subject, choose a distinct descriptive filename.
+
+### Attachment Storage
+
+Use `scripts/manage_attachment.py` only when the owner explicitly requests original file retention and the original file is available. Execute from the agent workspace root:
+
+```bash
+python3 scripts/manage_attachment.py --vault vault --mode store \
+  --source "/tmp/Example.png"
+```
+
+Replace the example source with the actual available file path. The script preserves the original filename and contents, calculates a SHA-256 digest, and never overwrites a different file. It stores new originals directly in `attachments/`, or reuses an identical file already at that location. An explicitly supplied file already retained at an authorised attachment path is reused in place.
+
+Interpret the JSON response and exit code:
+
+| Exit code | Status | Meaning |
+|---|---|---|
+| 0 | `stored` | Original copied and verified. |
+| 0 | `reused` | Existing retained file verified; no new copy needed. |
+| 2 | `error` | Validation or storage failed. |
+
+Use the returned vault-relative `path` in the note's source metadata and attachment references, as applicable. Never invent the path or claim a file was retained on an error or missing result. Report conflicts without overwriting or bypassing the script.
+
+Capture must not use `prepare-move` or `finalise-move`, create attachment directories, or delete an original file.
 
 ### Note Storage
 

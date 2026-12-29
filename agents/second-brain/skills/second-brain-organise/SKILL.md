@@ -61,8 +61,10 @@ For each pending note:
 6. Distil and structure the information according to `conventions/note-conventions.md`.
 7. Assign the appropriate hierarchical filename.
 8. Preserve relevant metadata, sources, and user-provided context.
-9. Save and verify the resulting permanent content using `scripts/save_note.py` as described in the Note Storage section of this skill.
-10. Remove the processed Inbox entry only after confirming that its relevant information has been successfully transferred.
+9. Prepare any authorised attachment relocation using `scripts/manage_attachment.py` as described in the Attachment Organisation section of this skill.
+10. Save and verify the resulting permanent content using `scripts/save_note.py` as described in the Note Storage section of this skill.
+11. Remove the processed Inbox entry only after confirming that its relevant information has been successfully transferred, including verified attachment references.
+12. Finalise prepared attachment relocations as described in the Attachment Organisation section of this skill, only after affected references have been updated and verified, including any removed Inbox entries.
 
 After processing Inbox, follow the Index Maintenance section of this skill when changes require an index update.
 
@@ -147,13 +149,49 @@ Preserve existing valid relationships.
 When processing notes with retained attachments:
 
 - Place pending, unshared attachments in the existing attachment category corresponding to the note's PARA destination.
-- Preserve shared attachments without unnecessary relocation or duplication.
-- Update and verify affected links and source metadata when relocating files.
-- Preserve the original until the destination file and affected references have been verified.
+- Preserve shared attachments without unnecessary relocation or duplication. Keep the existing path if other notes still require it.
 - Apply the same principles during authorised restructuring and project archiving.
 - Leave files in their existing location if safe relocation cannot be established.
 - Do not create additional attachment directories.
-- Do not automatically delete attachments when notes are deleted.
+- Do not automatically delete attachments when notes are deleted or become unreferenced.
+
+Use `scripts/manage_attachment.py` for authorised attachment operations. Run commands from the agent workspace root. Only use `store` if the owner explicitly requested retention of an available original; follow the Attachment Storage section of `skills/second-brain-capture/SKILL.md`.
+
+### Prepare relocation
+
+Specify the attachment's actual vault-relative source path and the authorised category (`Projects`, `Areas`, `Resources`, or `Archives`):
+
+```bash
+python3 scripts/manage_attachment.py --vault vault --mode prepare-move \
+  --source "attachments/Example.png" --category Resources
+```
+
+The script copies the file to the existing category, preserves its filename and contents, verifies SHA-256, and preserves the original. It reuses an identical destination file but rejects a conflict with different content.
+
+After a successful result, use its returned `path` to update the affected links and source metadata with `scripts/save_note.py`. Verify that the relevant information and attachment references have been preserved. Do not remove the original during this stage.
+
+### Finalise relocation
+
+Once the affected notes have been saved and verified, and any obsolete Inbox entry has been safely removed as described in the Inbox Processing section of this skill, finalise with the same source and category:
+
+```bash
+python3 scripts/manage_attachment.py --vault vault --mode finalise-move \
+  --source "attachments/Example.png" --category Resources
+```
+
+The script requires an identical destination file, an explicit destination wikilink or source metadata reference in a Markdown note, and no remaining original or ambiguous filename references in PARA notes or root Markdown files. It removes the original only after these checks pass. Use the established vault-relative attachment reference convention. Do not run concurrent vault-writing operations during finalisation.
+
+If reference verification is uncertain, or the source is shared, preserve the original. If the operation fails after preparation, the verified destination copy may remain; report the partial result accurately and do not bypass the script or delete either file manually.
+
+Interpret the JSON response and exit code:
+
+| Exit code | Status | Meaning |
+|---|---|---|
+| 0 | `stored` | Original copied into pending attachments and verified. |
+| 0 | `reused` | Existing retained file verified. |
+| 0 | `prepared` | Destination verified; original preserved. |
+| 0 | `finalised` | Original removed after integrity and reference verification. |
+| 2 | `error` | Validation, storage, or reference verification failed. |
 
 ## Structural Authority
 
