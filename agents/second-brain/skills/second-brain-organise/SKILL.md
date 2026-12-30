@@ -83,7 +83,7 @@ Use `scripts/save_note.py` to create permanent notes and update the content of e
 From the agent workspace root, supply the complete Markdown note through standard input:
 
 ```bash
-python3 scripts/save_note.py --vault vault --mode create \
+.venv/bin/python scripts/save_note.py --vault vault --mode create \
   --destination "03 - Resources/Design/DesignExampleNote.md" <<'NOTE_EOF'
 <complete Markdown note>
 NOTE_EOF
@@ -127,7 +127,7 @@ Use the actual paths and the 64-character hexadecimal digests returned by the co
 Only after confirming that the permanent note preserves the relevant information, metadata, sources and attachment references, execute:
 
 ```bash
-python3 skills/second-brain-organise/scripts/finalise_inbox_note.py --vault vault \
+.venv/bin/python skills/second-brain-organise/scripts/finalise_inbox_note.py --vault vault \
   --source "00 - Inbox/ExampleNote.md" \
   --destination "03 - Resources/Design/DesignExampleNote.md" \
   --source-sha256 "<verified source digest>" \
@@ -204,7 +204,7 @@ Use `scripts/manage_attachment.py` for authorised attachment operations. Run com
 Specify the attachment's actual vault-relative source path and the authorised category (`Projects`, `Areas`, `Resources`, or `Archives`):
 
 ```bash
-python3 scripts/manage_attachment.py --vault vault --mode prepare-move \
+.venv/bin/python scripts/manage_attachment.py --vault vault --mode prepare-move \
   --source "attachments/Example.png" --category Resources
 ```
 
@@ -217,7 +217,7 @@ After a successful result, use its returned `path` to update the affected links 
 Once the affected notes have been saved and verified, and any obsolete Inbox entry has been safely removed as described in the Inbox Finalisation section of this skill, finalise with the same source and category:
 
 ```bash
-python3 scripts/manage_attachment.py --vault vault --mode finalise-move \
+.venv/bin/python scripts/manage_attachment.py --vault vault --mode finalise-move \
   --source "attachments/Example.png" --category Resources
 ```
 
@@ -282,7 +282,7 @@ Use the deterministic index generator for all authorised index maintenance opera
 Update `vault/index.md` after authorised operations that change note locations or repository structure, including partially completed operations that have produced structural changes.
 
 ```bash
-python3 skills/second-brain-organise/scripts/rebuild_index.py --vault vault
+.venv/bin/python skills/second-brain-organise/scripts/rebuild_index.py --vault vault
 ```
 
 The script generates the expected index, compares it with the existing file, and updates it only when necessary. It verifies the result internally.
@@ -294,7 +294,7 @@ Do not run a separate read-only verification after a successful update.
 Use this mode only when an explicit read-only index verification is requested.
 
 ```bash
-python3 skills/second-brain-organise/scripts/rebuild_index.py --vault vault --check
+.venv/bin/python skills/second-brain-organise/scripts/rebuild_index.py --vault vault --check
 ```
 
 The script compares the expected index with the existing file without creating or modifying any files.

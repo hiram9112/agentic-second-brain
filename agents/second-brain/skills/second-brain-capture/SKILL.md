@@ -86,7 +86,7 @@ If a conflicting Inbox note exists, read it before deciding how to proceed.
 Use `scripts/manage_attachment.py` only when the owner explicitly requests original file retention and the original file is available. Execute from the agent workspace root:
 
 ```bash
-python3 scripts/manage_attachment.py --vault vault --mode store \
+.venv/bin/python scripts/manage_attachment.py --vault vault --mode store \
   --source "/tmp/Example.png"
 ```
 
@@ -111,7 +111,7 @@ Use `scripts/save_note.py` for all note creation and content updates in Inbox.
 From the agent workspace root, supply the complete Markdown note through standard input:
 
 ```bash
-python3 scripts/save_note.py --vault vault --mode create \
+.venv/bin/python scripts/save_note.py --vault vault --mode create \
   --destination "00 - Inbox/ExampleNote.md" <<'NOTE_EOF'
 <complete Markdown note>
 NOTE_EOF

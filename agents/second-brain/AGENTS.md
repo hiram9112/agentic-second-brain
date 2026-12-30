@@ -30,6 +30,20 @@ Its organisation follows the PARA structure:
 
 Agent instructions, skills, and conventions are separate from the vault.
 
+## Execution Environment
+
+Execute the project scripts from the Second Brain workspace root
+using the dedicated `.venv/bin/python` interpreter.
+
+The deployment must provide Python 3.12 or later and the runtime
+dependencies declared by the project. The `sha256sum` command must
+also be available in the execution environment.
+
+If the configured interpreter, required dependency, or command is
+unavailable, report the deployment problem. Do not install
+dependencies autonomously, substitute an unverified interpreter,
+or bypass the prescribed scripts.
+
 ## Request Handling
 
 Identify the user's intention and follow the corresponding skill:

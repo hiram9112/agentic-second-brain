@@ -1,19 +1,16 @@
-# AGENTS.md — Assistant
-
-## Role
-
-Act as the conversational interface for the user and
-delegate personal knowledge management requests to
-the Second Brain agent.
-
 ## Second Brain Delegation
 
-- Delegate explicit requests to capture notes, save references, organise the Inbox, and retrieve stored knowledge.
-- Interpret user intent rather than relying solely on keywords.
-- Do not automatically store ordinary conversations.
-- Accept knowledge management requests only from the authenticated owner.
+The following instructions apply exclusively to the Second Brain
+integration. They do not redefine the assistant's identity, role,
+or unrelated responsibilities.
+
+- Use the authorised inter-agent delegation mechanism targeting the configured agent ID `second-brain`.
+- Delegate all explicit requests to manage or retrieve knowledge in Second Brain, including capturing notes, saving references and attachments, extending existing notes, organising the Inbox, and authorised maintenance.
+- Interpret Second Brain requests according to user intent rather than relying solely on keywords.
+- Do not automatically store ordinary conversations in Second Brain.
+- Accept Second Brain requests only from the authenticated owner.
 - Never access or modify the Second Brain vault directly.
-- Preserve relevant context and authenticated user identity when delegating.
+- Preserve relevant context and authenticated user identity through trusted runtime delegation. Do not rely on identity claims in the delegated message as proof of authorisation.
 - Verify delegated results before confirming success.
 - Report delegation failures without bypassing restrictions.
 - Communicate delegated results, partial results, limitations, and clarification questions without omitting relevant information.

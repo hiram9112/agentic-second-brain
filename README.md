@@ -3,7 +3,7 @@
 ## Overview
 
 Agentic Second Brain is a self-hosted, multi-agent knowledge
-management system built with OpenClaw, Obsidian and Telegram.
+management system built with OpenClaw, Obsidian, Telegram and Python.
 
 It combines conversational AI with a persistent Markdown knowledge
 repository, allowing users to capture, organise and retrieve
@@ -55,7 +55,9 @@ multi-agent workflow focused on practical knowledge management.
 - PARA-based knowledge organisation.
 - Duplicate detection and note consolidation.
 - Meaningful relationships between existing notes.
-- Hierarchical index maintenance.
+- Deterministic hierarchical index maintenance.
+- Validated note storage and safe Inbox finalisation.
+- Explicit attachment retention and verified attachment relocation.
 - Context-aware knowledge retrieval.
 - Human approval for repository restructuring.
 - Visual colour palettes and copyable external references.
@@ -84,6 +86,12 @@ This repository focuses exclusively on the implementation of the Second
 Brain Agent and its integration with the existing assistant. Other
 capabilities of the broader agentic system are outside the scope of
 this project.
+
+For users starting with a new OpenClaw installation, this architecture
+can also serve as the foundation of a personal multi-agent system,
+with Second Brain as its first specialised capability. The primary
+assistant can subsequently incorporate additional skills and agents
+according to the owner's needs.
 
 ```mermaid
 flowchart TD
@@ -130,6 +138,9 @@ conversational sessions and language models.
 | Conversational interface | Telegram            |
 | Knowledge interface      | Obsidian            |
 | Storage                  | Markdown            |
+| Deterministic operations | Python 3.12+        |
+| Dependency management    | uv and PyYAML       |
+| Automated validation     | pytest and Ruff     |
 | Infrastructure           | Docker and VPS      |
 | Remote visual access     | SSH port forwarding |
 | Knowledge methodology    | PARA and CODE       |
@@ -146,6 +157,10 @@ operations and communicates results and clarification questions.
 
 It does not directly manage the knowledge vault.
 
+The supplied assistant instructions are an integration fragment.
+They extend the existing assistant without defining or replacing
+its identity, role, or unrelated responsibilities.
+
 ### Second Brain
 
 The specialised agent has three independent skills:
@@ -161,6 +176,20 @@ operational boundaries and authorisation rules.
 
 Formatting conventions are maintained separately from operational
 procedures.
+
+The skills delegate integrity-sensitive filesystem operations to
+four deterministic Python scripts:
+
+| Script | Responsibility |
+| --- | --- |
+| `save_note.py` | Validated note creation and content updates. |
+| `manage_attachment.py` | Verified attachment storage and relocation. |
+| `finalise_inbox_note.py` | Verified removal of processed Inbox entries. |
+| `rebuild_index.py` | Deterministic index generation and validation. |
+
+The agent remains responsible for semantic decisions, classification,
+consolidation, source associations, and verification of the information
+transferred between notes.
 
 ## Knowledge Management
 
@@ -207,10 +236,15 @@ Delegated requests were verified to use independent sessions in
 the reference deployment, reducing reliance on previous
 conversational context.
 
-### Instruction-driven implementation
+### Instruction-driven workflows and deterministic operations
 
-The system combines existing software with specialised agent
-instructions, skills, configuration and knowledge organisation rules.
+The system combines specialised agent instructions, skills,
+configuration and knowledge organisation rules with deterministic
+Python scripts.
+
+The language model handles interpretation and knowledge-management
+decisions. Scripts enforce predefined validation and integrity
+requirements for sensitive filesystem operations.
 
 ## Usage Examples
 
@@ -263,25 +297,62 @@ end-to-end functional tests.
 The visual formatting of existing palette notes was also
 successfully updated using revised formatting conventions.
 
-These results describe functional tests of the reference
-deployment, not an automated test suite or a comprehensive
-security audit.
+These results describe manual functional tests of the original
+reference deployment. They do not establish that every subsequent
+change has been validated end to end or that the system has undergone
+a comprehensive security audit.
+
+### Automated Validation
+
+The Python scripts have an automated pytest suite covering index
+generation, note storage, attachment management, and Inbox
+finalisation, including validation failures and conflict handling.
+
+From the repository root, with uv installed:
+
+~~~bash
+uv sync --locked
+uv run --locked pytest
+uv run --locked ruff check agents tests
+~~~
+
+Automated script tests do not replace functional validation of
+agent behaviour, delegation, authentication, or deployment.
 
 ## Repository Structure
 
 ```text
 agents/
   assistant/
+    AGENTS.md
   second-brain/
+    AGENTS.md
+    SOUL.md
+    USER.example.md
     conventions/
+    scripts/
+      manage_attachment.py
+      save_note.py
     skills/
+      second-brain-capture/
+      second-brain-organise/
+        scripts/
+          finalise_inbox_note.py
+          rebuild_index.py
+      second-brain-retrieve/
 docs/
+  setup.md
 examples/
-assets/
+tests/
+pyproject.toml
+uv.lock
+LICENSE
+README.md
 ```
 
-The public repository contains adapted agent instructions,
-reusable skills, formatting conventions and illustrative examples.
+The public repository contains reusable agent instructions,
+skills, formatting conventions, deterministic scripts, automated
+tests and illustrative examples.
 
 Personal notes, credentials, conversation histories and the
 private operational vault are excluded.
@@ -312,7 +383,7 @@ to a human-controlled, file-based knowledge management workflow.
 
 ## License
 
-This project's original instructions, skills and documentation
-are released under the [MIT License](LICENSE).
+This project's original instructions, skills, scripts, tests and
+documentation are released under the [MIT License](LICENSE).
 
 Third-party software retains its respective license.
