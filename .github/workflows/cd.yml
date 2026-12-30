@@ -1,0 +1,56 @@
+name: CD
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: second-brain-production
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to production
+    needs: quality
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Deploy through SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          : "${SSH_PRIVATE_KEY:?Missing SSH private key}"
+          : "${SSH_KNOWN_HOSTS:?Missing SSH known hosts}"
+
+          SSH_DIR=$(mktemp -d "$RUNNER_TEMP/second-brain-ssh.XXXXXX")
+
+          trap 'rm -rf -- "$SSH_DIR"' EXIT
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_DIR/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
+
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+
+          export DEPLOY_SSH_KEY="$SSH_DIR/id_ed25519"
+          export DEPLOY_KNOWN_HOSTS="$SSH_DIR/known_hosts"
+
+          bash scripts/deploy.sh --deploy

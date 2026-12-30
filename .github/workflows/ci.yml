@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,6 +22,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -39,3 +42,8 @@ jobs:
 
       - name: Run tests
         run: uv run --locked pytest
+
+      - name: Validate deployment package
+        run: |
+          bash -n scripts/deploy.sh
+          bash scripts/deploy.sh --check
