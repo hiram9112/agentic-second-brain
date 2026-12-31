@@ -141,6 +141,7 @@ conversational sessions and language models.
 | Deterministic operations | Python 3.12+        |
 | Dependency management    | uv and PyYAML       |
 | Automated validation     | pytest and Ruff     |
+| CI/CD                    | GitHub Actions, SSH |
 | Infrastructure           | Docker and VPS      |
 | Remote visual access     | SSH port forwarding |
 | Knowledge methodology    | PARA and CODE       |
@@ -180,12 +181,12 @@ procedures.
 The skills delegate integrity-sensitive filesystem operations to
 four deterministic Python scripts:
 
-| Script | Responsibility |
-| --- | --- |
-| `save_note.py` | Validated note creation and content updates. |
-| `manage_attachment.py` | Verified attachment storage and relocation. |
-| `finalise_inbox_note.py` | Verified removal of processed Inbox entries. |
-| `rebuild_index.py` | Deterministic index generation and validation. |
+| Script                   | Responsibility                                 |
+| ------------------------ | ---------------------------------------------- |
+| `save_note.py`           | Validated note creation and content updates.   |
+| `manage_attachment.py`   | Verified attachment storage and relocation.    |
+| `finalise_inbox_note.py` | Verified removal of processed Inbox entries.   |
+| `rebuild_index.py`       | Deterministic index generation and validation. |
 
 The agent remains responsible for semantic decisions, classification,
 consolidation, source associations, and verification of the information
@@ -305,23 +306,69 @@ a comprehensive security audit.
 ### Automated Validation
 
 The Python scripts have an automated pytest suite covering index
-generation, note storage, attachment management, and Inbox
-finalisation, including validation failures and conflict handling.
+generation, note storage, attachment management, Inbox finalisation
+and deployment receiver operations, including validation failures,
+conflict handling and rollback.
 
 From the repository root, with uv installed:
 
-~~~bash
+```bash
 uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
 uv run --locked pytest
-uv run --locked ruff check agents tests
-~~~
+bash -n scripts/deploy.sh
+bash scripts/deploy.sh --check
+```
 
 Automated script tests do not replace functional validation of
 agent behaviour, delegation, authentication, or deployment.
 
+## Continuous Integration and Deployment
+
+GitHub Actions provides continuous integration and an optional
+deployment pipeline for the reference installation.
+
+### Continuous Integration
+
+The CI workflow runs automated tests, linting, formatting checks
+and deployment package validation against Python 3.12 and 3.14
+using uv and the committed dependency lockfile.
+
+### Continuous Deployment
+
+The CD workflow reuses CI and supports manual deployment and
+opt-in automatic deployment on pushes to `main`.
+
+| Component            | Responsibility                                     |
+| -------------------- | -------------------------------------------------- |
+| `ci.yml`             | Automated quality checks.                          |
+| `cd.yml`             | Deployment orchestration.                          |
+| `deploy.sh`          | Package construction, validation and SSH transfer. |
+| `deploy_receiver.py` | Production installation, backup and rollback.      |
+
+The deployment pipeline implements restricted SSH access,
+strict host key verification, an explicit file allowlist,
+concurrency control, recovery backups and verification of
+installed files.
+
+The private vault, credentials, personal profiles and unrelated
+agent configuration are excluded from deployment.
+
+The receiver is installed separately on the VPS and contains
+infrastructure-specific paths that must be adapted for other
+installations.
+
+See the [optional CI/CD setup](docs/setup.md#9-optional-cicd)
+for configuration and deployment instructions.
+
 ## Repository Structure
 
 ```text
+.github/
+  workflows/
+    ci.yml
+    cd.yml
 agents/
   assistant/
     AGENTS.md
@@ -343,6 +390,9 @@ agents/
 docs/
   setup.md
 examples/
+scripts/
+  deploy.sh
+  deploy_receiver.py
 tests/
 pyproject.toml
 uv.lock

@@ -6,6 +6,9 @@ in a trusted, single-owner OpenClaw environment on a Linux VPS.
 It is a reference implementation intended for adaptation by its owner.
 It does not cover third-party installation updates or migrations.
 
+Section 9 documents the optional CI/CD pipeline used to maintain
+the reference deployment after initial installation.
+
 ## 1. Prerequisites
 
 - Linux host or VPS with SSH access.
@@ -576,3 +579,181 @@ For automated script tests, see the
 section of the README.
 
 The original reference deployment was validated manually.
+
+
+## 9. Optional CI/CD
+
+The reference implementation includes a GitHub Actions pipeline for
+automated validation and controlled deployment through SSH.
+
+CI/CD is optional. Complete the initial installation and functional
+verification before configuring automated deployment.
+
+### Continuous Integration
+
+The [CI workflow](../.github/workflows/ci.yml) validates the project
+using Python 3.12 and 3.14, uv, Ruff, pytest and deployment package
+validation.
+
+For pushes to `main`, the CD workflow invokes CI directly to avoid
+duplicating the same checks.
+
+### Deployment Architecture
+
+The pipeline consists of:
+
+- [cd.yml](../.github/workflows/cd.yml): deployment orchestration.
+- [deploy.sh](../scripts/deploy.sh): package construction, validation
+  and SSH transfer.
+- [deploy_receiver.py](../scripts/deploy_receiver.py): production
+  validation, installation, backup and rollback.
+
+The sender and receiver share the same package validation contract
+and authorised file list.
+
+Only selected Second Brain project files are deployed. Private
+notes, personal profiles, credentials and unrelated agent
+configuration remain outside the deployment package.
+
+### Prepare the Deployment Receiver
+
+The receiver runs on the VPS host, outside the Gateway container.
+
+It requires a compatible host Python interpreter, Docker access
+and the appropriate filesystem permissions.
+
+Review and adapt the following constants in `deploy_receiver.py`:
+
+| Constant | Purpose |
+| --- | --- |
+| `WORKSPACE` | Second Brain workspace on the VPS. |
+| `BACKUP_ROOT` | Recovery backup directory. |
+| `DEPLOYMENT_ROOT` | Receiver installation and lock directory. |
+| `CONTAINER` | OpenClaw Gateway container name. |
+| `CONTAINER_WORKSPACE` | Workspace inside the Gateway container. |
+
+The supplied values describe the original reference infrastructure.
+Adapt them to the intended installation.
+
+After reviewing the receiver and verifying the paths, install it
+from the repository root on the VPS:
+
+~~~bash
+install -d -m 700 "$HOME/deployments/agentic-second-brain"
+install -d -m 700 "$HOME/backups/agentic-second-brain"
+
+install -m 700 scripts/deploy_receiver.py \
+  "$HOME/deployments/agentic-second-brain/deploy_receiver.py"
+~~~
+
+Review and back up any existing receiver before replacing it.
+
+The receiver is not included in its own deployment package.
+Changes to the receiver must be reviewed and installed separately.
+
+### Restricted SSH Access
+
+Create a dedicated deployment SSH key on a trusted administration
+machine.
+
+Configure its public key in the deployment user's `authorized_keys`
+with a forced command targeting the installed receiver.
+
+Example:
+
+~~~text
+restrict,command="/usr/bin/python3 -I -B /home/user/deployments/agentic-second-brain/deploy_receiver.py" ssh-ed25519 <PUBLIC_KEY_DATA> deployment
+~~~
+
+Replace the example paths and public key data. Preserve existing
+authorised keys and independent administrative access.
+
+The deployment key must not provide an interactive shell,
+forwarding or unrestricted remote command execution.
+
+Obtain the server's SSH host key through a trusted channel and
+prepare a `known_hosts` file for the actual deployment hostname
+and port.
+
+Do not disable SSH host key verification.
+
+The forced command restricts the SSH entry point but does not
+sandbox the deployed project code. Protect the repository and
+review production changes.
+
+See [OpenSSH authorised keys](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT).
+
+### GitHub Actions Configuration
+
+Create a GitHub Actions environment named `production`.
+
+Configure the following environment secrets and variables:
+
+| Name | Type | Purpose |
+| --- | --- | --- |
+| `DEPLOY_HOST` | Secret | VPS hostname or IP address. |
+| `DEPLOY_SSH_PRIVATE_KEY` | Secret | Dedicated deployment private key. |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Secret | Verified SSH host key entries. |
+| `DEPLOY_USER` | Variable | Deployment SSH user. |
+| `DEPLOY_PORT` | Variable | Deployment SSH port. |
+
+Restrict the production environment to the intended deployment
+branch and preserve its protection rules.
+
+Create a separate repository-level Actions variable:
+
+| Name | Value |
+| --- | --- |
+| `AUTO_DEPLOY_ENABLED` | `true` or `false` |
+
+Automatic deployment remains disabled unless explicitly enabled.
+
+### Run and Verify Deployments
+
+With GitHub CLI installed and authenticated, trigger a manual
+deployment from `main`:
+
+~~~bash
+gh workflow run cd.yml --ref main
+~~~
+
+Review the workflow results and verify the installed files and
+runtime environment before enabling automatic deployment.
+
+Enable automatic deployment:
+
+~~~bash
+gh variable set AUTO_DEPLOY_ENABLED --body true
+~~~
+
+Disable automatic deployment:
+
+~~~bash
+gh variable set AUTO_DEPLOY_ENABLED --body false
+~~~
+
+Manual deployment remains available when automatic deployment
+is disabled. Both deployment paths require successful CI
+validation.
+
+The workflow prevents overlapping production deployments without
+cancelling an active deployment. Rapid successive pushes may
+replace an execution that is still pending.
+
+The receiver creates a recovery backup before updating the project
+files and virtual environment. If installation fails, it attempts
+to restore the previous state.
+
+Review any failed deployment and its recovery result before
+attempting another deployment.
+
+Deployment recovery backups do not replace independent backups
+of the private knowledge vault.
+
+Avoid deploying while agents are performing knowledge-management
+operations that modify the vault.
+
+See:
+
+- [GitHub deployment environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments)
+- [GitHub Actions variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables)
