@@ -80,18 +80,35 @@ For each unresolved classification, identify the note, explain the uncertainty b
 
 Use `scripts/save_note.py` to create permanent notes and update the content of existing notes during authorised operations. The script does not classify notes, move files, delete Inbox entries, determine relationships, or rebuild the index.
 
-From the agent workspace root, supply the complete Markdown note through standard input:
+Use the native `write` tool to prepare the complete Markdown
+note, including YAML front matter, in a uniquely named temporary
+file directly inside the agent workspace root.
+
+Use the filename pattern `.note-draft-<unique-id>.md`. Keep drafts
+outside the vault and use a different identifier for each note.
+
+Execute the official script from the agent workspace root:
 
 ```bash
-.venv/bin/python scripts/save_note.py --vault vault --mode create \
-  --destination "03 - Resources/Design/DesignExampleNote.md" <<'NOTE_EOF'
-<complete Markdown note>
-NOTE_EOF
+.venv/bin/python scripts/save_note.py --vault vault --mode create --destination "03 - Resources/Design/DesignExampleNote.md" --input-file ".note-draft-example.md"
 ```
 
-Supply the destination as a vault-relative path, without the `vault/` prefix.
+Replace both example filenames with the actual authorised
+destination and prepared draft.
 
-Replace the example destination and placeholder with the actual authorised path and complete note, including YAML front matter. Use a quoted here-document delimiter that does not occur on its own line in the note.
+Supply the destination as a vault-relative path, without the
+`vault/` prefix. Supply the draft filename without directory
+components.
+
+The script removes the draft after successful storage or an
+unchanged result. If validation or storage fails, it preserves
+the draft. Report any cleanup warning without attempting
+additional deletion commands.
+
+Do not use here-documents, shell redirections, interactive
+standard input sessions or auxiliary scripts to save notes.
+If the prescribed procedure is blocked, report the limitation
+rather than inventing an alternative procedure.
 
 - Use `create` for a new permanent note in an existing authorised destination.
 - Use `update` only for an existing note whose content has been read. Supply its complete consolidated content, preserving unrelated information and valid relationships.

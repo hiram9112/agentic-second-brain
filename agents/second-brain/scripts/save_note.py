@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -223,16 +224,43 @@ def save_note(vault: Path, mode: str, destination: str, text: str) -> str:
     return status
 
 
+def read_draft(vault: Path, name: str) -> tuple[Path, str]:
+    if not re.fullmatch(r"\.note-draft-[a-zA-Z0-9_-]+\.md", name):
+        raise ValueError("Input file must be a .note-draft-<id>.md filename")
+
+    draft = vault.parent / name
+    if draft.is_symlink() or not draft.is_file():
+        raise ValueError("Input draft is missing or is not a regular file")
+    return draft, draft.read_text(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, required=True)
     parser.add_argument("--mode", choices=("create", "update"), required=True)
     parser.add_argument("--destination", required=True)
+    parser.add_argument(
+        "--input-file",
+        help="Workspace-root .note-draft-<id>.md filename (defaults to stdin)",
+    )
     args = parser.parse_args(argv)
 
     try:
-        status = save_note(args.vault, args.mode, args.destination, sys.stdin.read())
+        draft = None
+        if args.input_file is None:
+            text = sys.stdin.read()
+        else:
+            draft, text = read_draft(args.vault, args.input_file)
+
+        status = save_note(args.vault, args.mode, args.destination, text)
         result = {"success": True, "status": status, "path": args.destination}
+
+        if draft is not None:
+            try:
+                draft.unlink()
+            except OSError as error:
+                result["warning"] = f"Note verified; draft cleanup failed: {error}"
+
         exit_code = 0
     except (OSError, ValueError, TypeError, yaml.YAMLError) as error:
         result = {"success": False, "status": "error", "message": str(error)}

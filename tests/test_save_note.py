@@ -266,3 +266,151 @@ def test_cli_reads_markdown_from_standard_input(vault):
     assert process.returncode == 0
     assert json.loads(process.stdout)["status"] == "created"
     assert (vault / INBOX_NOTE).is_file()
+
+
+@pytest.mark.parametrize(
+    "mode, body, expected_status",
+    [
+        ("create", "Original content.", "created"),
+        ("update", "Updated content.", "updated"),
+        ("update", "Original content.", "unchanged"),
+    ],
+)
+def test_cli_reads_input_file(vault, mode, body, expected_status):
+    target = vault / INBOX_NOTE
+    if mode == "update":
+        target.write_text(note(), encoding="utf-8")
+
+    draft = vault.parent / ".note-draft-test.md"
+    draft.write_text(note(body=body), encoding="utf-8")
+
+    process = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--vault",
+            str(vault),
+            "--mode",
+            mode,
+            "--destination",
+            INBOX_NOTE,
+            "--input-file",
+            draft.name,
+        ],
+        stdin=subprocess.DEVNULL,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+    assert process.returncode == 0
+    assert json.loads(process.stdout)["status"] == expected_status
+    assert body in target.read_text(encoding="utf-8")
+    assert not draft.exists()
+
+
+def test_invalid_input_file_is_preserved(vault, capsys):
+    draft = vault.parent / ".note-draft-invalid.md"
+    draft.write_text("Invalid note", encoding="utf-8")
+
+    code = saver.main(
+        [
+            "--vault",
+            str(vault),
+            "--mode",
+            "create",
+            "--destination",
+            INBOX_NOTE,
+            "--input-file",
+            draft.name,
+        ]
+    )
+
+    assert code == 2
+    assert json.loads(capsys.readouterr().out)["status"] == "error"
+    assert draft.read_text(encoding="utf-8") == "Invalid note"
+    assert not (vault / INBOX_NOTE).exists()
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["AGENTS.md", "../Outside.md", "vault/ExampleNote.md"],
+)
+def test_unauthorised_input_file_is_rejected(vault, capsys, filename):
+    code = saver.main(
+        [
+            "--vault",
+            str(vault),
+            "--mode",
+            "create",
+            "--destination",
+            INBOX_NOTE,
+            "--input-file",
+            filename,
+        ]
+    )
+
+    assert code == 2
+    assert json.loads(capsys.readouterr().out)["status"] == "error"
+    assert not (vault / INBOX_NOTE).exists()
+
+
+def test_symbolic_input_file_is_rejected(vault, capsys):
+    original = vault.parent / "Original.md"
+    original.write_text(note(), encoding="utf-8")
+
+    draft = vault.parent / ".note-draft-link.md"
+    draft.symlink_to(original)
+
+    code = saver.main(
+        [
+            "--vault",
+            str(vault),
+            "--mode",
+            "create",
+            "--destination",
+            INBOX_NOTE,
+            "--input-file",
+            draft.name,
+        ]
+    )
+
+    assert code == 2
+    assert json.loads(capsys.readouterr().out)["status"] == "error"
+    assert draft.is_symlink()
+    assert original.read_text(encoding="utf-8") == note()
+    assert not (vault / INBOX_NOTE).exists()
+
+
+def test_draft_cleanup_failure_preserves_success(vault, monkeypatch, capsys):
+    draft = vault.parent / ".note-draft-cleanup.md"
+    draft.write_text(note(), encoding="utf-8")
+    original_unlink = Path.unlink
+
+    def fail_draft_unlink(path, *args, **kwargs):
+        if path == draft:
+            raise OSError("Simulated cleanup failure")
+        return original_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", fail_draft_unlink)
+
+    code = saver.main(
+        [
+            "--vault",
+            str(vault),
+            "--mode",
+            "create",
+            "--destination",
+            INBOX_NOTE,
+            "--input-file",
+            draft.name,
+        ]
+    )
+
+    result = json.loads(capsys.readouterr().out)
+
+    assert code == 0
+    assert result["status"] == "created"
+    assert "warning" in result
+    assert draft.exists()
+    assert (vault / INBOX_NOTE).is_file()
