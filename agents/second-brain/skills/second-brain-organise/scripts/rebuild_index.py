@@ -15,6 +15,8 @@ PARA_DIRECTORIES = (
     "04 - Archives",
 )
 
+AUXILIARY_DIRECTORIES = ("attachments", "trash")
+
 OPERATIONAL_FILES = {
     "AGENTS.md",
     "SOUL.md",
@@ -36,12 +38,12 @@ def validate_layout(vault: Path) -> None:
         if directory.is_symlink() or not directory.is_dir():
             raise ValueError(f"Missing or invalid PARA directory: {name}")
 
-    attachments = vault / "attachments"
+    for name in AUXILIARY_DIRECTORIES:
+        directory = vault / name
+        if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+            raise ValueError(f"Invalid auxiliary directory: {name}")
 
-    if attachments.is_symlink() or (attachments.exists() and not attachments.is_dir()):
-        raise ValueError("Invalid attachments directory")
-
-    allowed = {*PARA_DIRECTORIES, "attachments", *OPERATIONAL_FILES}
+    allowed = {*PARA_DIRECTORIES, *AUXILIARY_DIRECTORIES, *OPERATIONAL_FILES}
 
     for entry in vault.iterdir():
         if entry.name.startswith(".") or entry.name in allowed:
@@ -110,6 +112,12 @@ def build_index(vault: Path) -> tuple[str, int, int]:
             notes += note_count
 
         sections.append(section)
+
+    auxiliary = [
+        f"- {name}/" for name in AUXILIARY_DIRECTORIES if (vault / name).is_dir()
+    ]
+    if auxiliary:
+        sections.append("## Auxiliary Directories\n\n" + "\n".join(auxiliary))
 
     return "\n\n".join(sections) + "\n", directories, notes
 

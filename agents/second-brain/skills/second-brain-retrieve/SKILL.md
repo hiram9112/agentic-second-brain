@@ -25,7 +25,10 @@ Use the repository index as the primary navigation mechanism.
 
 Prioritise exact matches, relevant categories, hierarchical filenames, and existing relationships.
 
-Perform targeted searches when the index is insufficient.
+Perform targeted searches within PARA when the index is insufficient.
+
+Never search or retrieve discarded notes from `vault/trash/`.
+Auxiliary directories are not knowledge classification destinations.
 
 Avoid reading unrelated notes or scanning the entire repository unnecessarily.
 

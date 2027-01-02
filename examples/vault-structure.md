@@ -23,8 +23,13 @@ vault/
 │   ├── Areas/
 │   ├── Resources/
 │   └── Archives/
+├── trash/
 └── index.md
 ~~~
 
 Subdirectories are created only when justified by actual
 knowledge management needs.
+
+The `attachments/` and `trash/` directories are auxiliary storage
+locations outside the PARA hierarchy. Discarded notes are stored
+directly in `trash/`, without reproducing their original hierarchy.

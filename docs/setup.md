@@ -158,7 +158,7 @@ See:
 Second Brain requires:
 
 - `read` or equivalent access to its project files, vault and supplied files.
-- `exec` permission to run the four scripts via `.venv/bin/python` and `sha256sum`.
+- `exec` permission to run the five scripts via `.venv/bin/python` and `sha256sum`.
 - Read and write access to the intended vault.
 - Read-only access to relevant external references when requested.
 
@@ -317,7 +317,7 @@ the public repository:
 - Actual `USER.md` and the assistant's private configuration.
 - OpenClaw configuration, credentials and channel secrets.
 - Installed Python runtime and virtual environment.
-- Private vault, notes, attachments and Obsidian state.
+- Private vault, notes, attachments, discarded notes and Obsidian state.
 - Runtime state, sessions and logs.
 
 ## 5. Python Environment
@@ -409,13 +409,16 @@ From the same container shell:
 .venv/bin/python scripts/manage_attachment.py --help
 
 .venv/bin/python \
+  skills/second-brain-organise/scripts/discard_note.py --help
+
+.venv/bin/python \
   skills/second-brain-organise/scripts/finalise_inbox_note.py --help
 
 .venv/bin/python \
   skills/second-brain-organise/scripts/rebuild_index.py --help
 ```
 
-All four commands must execute successfully.
+All five commands must execute successfully.
 
 ## 6. Vault Initialisation
 
@@ -431,7 +434,8 @@ mkdir -p \
   "vault/attachments/Projects" \
   "vault/attachments/Areas" \
   "vault/attachments/Resources" \
-  "vault/attachments/Archives"
+  "vault/attachments/Archives" \
+  "vault/trash"
 
 test -r vault
 test -w vault
@@ -447,6 +451,12 @@ Both index operations must succeed. The check must return status
 `valid` and exit code zero.
 
 Do not create the index manually.
+
+The `trash/` directory stores recoverable discarded notes as a flat
+collection of Markdown files. Numeric suffixes prevent filename
+collisions. Its contents are excluded from normal knowledge retrieval
+and index entries. The owner manages permanent deletion and restoration
+manually through Obsidian or the filesystem.
 
 Additional knowledge directories are defined by the owner.
 See the [example vault structure](../examples/vault-structure.md).
@@ -650,6 +660,8 @@ Review and back up any existing receiver before replacing it.
 
 The receiver is not included in its own deployment package.
 Changes to the receiver must be reviewed and installed separately.
+When the authorised deployment file list changes, update the installed
+receiver before deploying a package using the new file list.
 
 ### Restricted SSH Access
 

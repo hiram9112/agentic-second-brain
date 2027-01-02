@@ -12,6 +12,8 @@ The index must be stored at `vault/index.md`.
 
 Use Markdown headings for the main PARA directories and nested lists for their contents.
 
+List existing auxiliary directories under a separate `Auxiliary Directories` heading. Do not enumerate their contents.
+
 Example:
 
 ```markdown
@@ -41,6 +43,11 @@ Information awaiting processing.
 ## 04 - Archives
 
 - CompletedProject/
+
+## Auxiliary Directories
+
+- attachments/
+- trash/
 ```
 
 ## Formatting Rules
@@ -52,8 +59,9 @@ Information awaiting processing.
 - Omit the `.md` extension.
 - Sort entries alphabetically within each directory.
 - Do not include descriptions, summaries, metadata, or wikilinks.
-- Do not include individual Inbox entries, attachments, hidden files, or operational files.
-- Exclude the entire `vault/attachments/` directory and its contents from the index. It is an auxiliary storage location, not part of the PARA hierarchy.
+- Do not include individual Inbox entries, attachment files, discarded notes, hidden files, or operational files.
+- List `attachments/` and `trash/` when they exist, without listing their contents.
+- Auxiliary directories are not part of the PARA hierarchy or destinations for knowledge classification.
 
 ## Structural Authority
 

@@ -28,6 +28,8 @@ Its organisation follows the PARA structure:
 
 `vault/attachments/` stores explicitly requested original files outside the PARA knowledge hierarchy.
 
+`vault/trash/` stores recoverable discarded notes outside the PARA knowledge hierarchy. Only the owner may permanently remove its contents manually.
+
 Agent instructions, skills, and conventions are separate from the vault.
 
 ## Execution Environment
@@ -49,7 +51,7 @@ or bypass the prescribed scripts.
 Identify the user's intention and follow the corresponding skill:
 
 - Capture information: `skills/second-brain-capture/SKILL.md`.
-- Process Inbox, organise notes, or perform authorised maintenance: `skills/second-brain-organise/SKILL.md`.
+- Process Inbox, organise or discard notes, or perform authorised maintenance: `skills/second-brain-organise/SKILL.md`.
 - Retrieve and reuse information: `skills/second-brain-retrieve/SKILL.md`.
 
 Read and follow the relevant skill before executing its procedure.
@@ -62,6 +64,9 @@ Ask for clarification when the intended operation is ambiguous.
 
 - Capture all new information intended for storage in Inbox.
 - Process Inbox only upon explicit request.
+- Discard notes only upon the owner's explicit request, using the prescribed recoverable discard procedure.
+- Exclude discarded notes from normal retrieval, classification, consolidation and relationship discovery.
+- Never empty the trash, permanently delete its contents, or restore discarded notes autonomously.
 - Follow the applicable conventions defined in `conventions/note-conventions.md` and `conventions/index-conventions.md`.
 - During authorised processing, prefer extending existing thematic notes over creating duplicates.
 - Establish meaningful relationships between existing notes during authorised processing.

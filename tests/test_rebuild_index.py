@@ -69,7 +69,7 @@ def test_inbox_is_excluded(vault):
     assert notes == 0
 
 
-def test_attachments_are_excluded(vault):
+def test_attachments_contents_are_excluded(vault):
     attachments = vault / "attachments"
     attachments.mkdir()
 
@@ -82,7 +82,7 @@ def test_attachments_are_excluded(vault):
 
     content, directories, notes = indexer.build_index(vault)
 
-    assert "attachments" not in content
+    assert content.endswith("## Auxiliary Directories\n\n- attachments/\n")
     assert "AttachedDocument" not in content
     assert "PendingImage" not in content
     assert "Reference.pdf" not in content
@@ -219,3 +219,40 @@ def test_write_failure_preserves_previous_index(vault, monkeypatch):
     assert indexer.main(["--vault", str(vault)]) == 2
     assert index.read_text(encoding="utf-8") == "Previous index"
     assert not list(vault.glob(".index-*"))
+
+
+@pytest.mark.parametrize("names", [("trash",), ("attachments", "trash")])
+def test_auxiliary_directories_are_listed_without_contents(vault, names):
+    for name in names:
+        directory = vault / name / "Nested"
+        directory.mkdir(parents=True)
+        (directory / "ExcludedNote.md").touch()
+
+    content, directories, notes = indexer.build_index(vault)
+
+    expected = "## Auxiliary Directories\n\n" + "\n".join(
+        f"- {name}/" for name in names
+    )
+    assert content.endswith(expected + "\n")
+    assert "Nested" not in content
+    assert "ExcludedNote" not in content
+    assert directories == 0
+    assert notes == 0
+
+
+@pytest.mark.parametrize("name", ["attachments", "trash"])
+@pytest.mark.parametrize("kind", ["file", "symlink"])
+def test_invalid_auxiliary_directory(vault, tmp_path, name, kind):
+    path = vault / name
+
+    if kind == "file":
+        path.touch()
+    else:
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        path.symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="Invalid auxiliary directory"):
+        indexer.build_index(vault)
+
+    assert not (vault / "index.md").exists()

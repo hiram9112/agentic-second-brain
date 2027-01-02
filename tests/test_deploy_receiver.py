@@ -194,3 +194,32 @@ def test_prevent_concurrent_deployments(tmp_path):
         pytest.raises(RuntimeError, match="Another deployment"),
     ):
         receiver.acquire_lock(lock)
+
+
+def test_discard_script_is_required(files):
+    name = "skills/second-brain-organise/scripts/discard_note.py"
+
+    assert name in receiver.ALLOWED_FILES
+
+    del files[name]
+
+    with pytest.raises(ValueError):
+        receiver.validate_package(make_package(files))
+
+
+def test_runtime_checks_discard_script(monkeypatch):
+    commands = []
+
+    def record_command(*command, **kwargs):
+        commands.append(command)
+
+    monkeypatch.setattr(receiver, "run_container", record_command)
+
+    receiver.prepare_runtime()
+
+    assert (
+        ".venv/bin/python",
+        "-B",
+        "skills/second-brain-organise/scripts/discard_note.py",
+        "--help",
+    ) in commands

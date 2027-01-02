@@ -1,6 +1,6 @@
 ---
 name: second-brain-organise
-description: "Process Inbox on explicit request, classify and distil notes using PARA and CODE, consolidate information, establish relationships, maintain the index, and perform authorised repository restructuring."
+description: "Process Inbox on explicit request, classify and distil notes using PARA and CODE, consolidate information, establish relationships, discard notes on explicit request, maintain the index, and perform authorised repository restructuring."
 ---
 
 # Second Brain — Organise
@@ -21,6 +21,10 @@ Repository maintenance and structural changes also
 require explicit authorisation.
 
 Do not perform unrelated maintenance when processing Inbox.
+
+Discard notes only when the owner explicitly requests their removal.
+Do not interpret Inbox processing as permission to discard unprocessed
+information.
 
 ## Preparation
 
@@ -117,12 +121,12 @@ rather than inventing an alternative procedure.
 
 Interpret the JSON response and exit code:
 
-| Exit code | Status | Meaning |
-|---|---|---|
-| 0 | `created` | Note created and verified. |
-| 0 | `updated` | Existing note updated and verified. |
-| 0 | `unchanged` | No content or metadata change was necessary. |
-| 2 | `error` | Validation or storage failed. |
+| Exit code | Status      | Meaning                                      |
+| --------- | ----------- | -------------------------------------------- |
+| 0         | `created`   | Note created and verified.                   |
+| 0         | `updated`   | Existing note updated and verified.          |
+| 0         | `unchanged` | No content or metadata change was necessary. |
+| 2         | `error`     | Validation or storage failed.                |
 
 For successful results, continue the authorised operation. Before removing an Inbox entry, verify that its relevant information, original sources, and retained attachments have been preserved and are correctly associated with the relevant content. A successful storage result alone does not establish semantic completeness.
 
@@ -155,12 +159,78 @@ Replace both example paths and both digest placeholders with the actual vault-re
 
 Interpret the JSON response and exit code:
 
-| Exit code | Status | Meaning |
-|---|---|---|
-| 0 | `finalised` | Source removed after validation and verification. |
-| 2 | `error` | Validation or finalisation failed. |
+| Exit code | Status      | Meaning                                           |
+| --------- | ----------- | ------------------------------------------------- |
+| 0         | `finalised` | Source removed after validation and verification. |
+| 2         | `error`     | Validation or finalisation failed.                |
 
 Proceed to attachment finalisation only after a successful result for the affected Inbox entry. For errors or missing results, report the failure accurately, inspect the current state if the outcome is uncertain, and do not bypass the script by deleting the Inbox note directly. Preserve the affected entry on failed verification. Maintain the index for any authorised structural changes as described in the Index Maintenance section of this skill, including partially completed operations.
+
+## Note Discard
+
+Use `skills/second-brain-organise/scripts/discard_note.py` exclusively
+for explicitly requested recoverable removal of notes from any PARA
+directory.
+
+Do not use this procedure to finalise processed Inbox notes. Follow
+the Inbox Finalisation section for that separate operation.
+
+1. Identify the exact requested note using the repository index and
+   targeted Inbox or PARA directory listings when necessary.
+2. Ask for clarification if the intended note cannot be identified
+   unambiguously. Do not request redundant confirmation for a clear,
+   explicitly authorised discard.
+3. Read the selected note and verify its SHA-256 digest before and
+   after the read, following the Inbox Finalisation procedure.
+4. Execute the official discard script from the workspace root:
+
+```bash
+.venv/bin/python skills/second-brain-organise/scripts/discard_note.py --vault vault --source "00 - Inbox/ExampleNote.md" --source-sha256 "<verified source digest>"
+```
+
+Use the actual vault-relative source path and verified digest.
+
+The script prepares and verifies a recoverable copy directly in
+`vault/trash/`, preserving the original filename when available.
+If the filename is occupied, it adds a numeric suffix without
+overwriting any existing file. It removes the original only after
+verifying the recovery copy.
+
+Creation of the prescribed trash directory is part of the
+authorised discard operation. It does not authorise changes
+to the PARA directory structure.
+
+Interpret the JSON response and exit code:
+
+| Exit code | Status      | Meaning                                      |
+| --------- | ----------- | -------------------------------------------- |
+| 0         | `discarded` | Original removed and recovery copy verified. |
+| 2         | `error`     | Validation or discard failed.                |
+
+After a successful result:
+
+- Accept the script's verified result without redundant verification.
+- Update the index by following the Update Mode subsection of the
+  Index Maintenance section of this skill, including when discarding
+  an Inbox note, because the trash directory may have been created.
+- Report the discarded note and its recoverable location.
+
+Do not delete or relocate attachments, modify other notes, or rewrite
+their relationships as part of a discard. Report known affected
+references without claiming that all backlinks have been checked.
+
+If the procedure fails, report the failure accurately. Inspect the
+source and recovery location only when the outcome is uncertain.
+Maintain the index if the partial operation changed the vault structure.
+
+Do not use generic deletion commands, shell pipelines, improvised
+scripts or alternative procedures to discard notes.
+
+The trash is exclusively an operational recovery location. Do not
+classify, retrieve, consolidate or establish relationships using its
+contents. Permanent removal and restoration are manual owner
+operations. Never empty the trash or introduce automatic retention
+or expiration policies.
 
 ## Distillation and Consolidation
 
@@ -244,13 +314,13 @@ If reference verification is uncertain, or the source is shared, preserve the or
 
 Interpret the JSON response and exit code:
 
-| Exit code | Status | Meaning |
-|---|---|---|
-| 0 | `stored` | Original copied into pending attachments and verified. |
-| 0 | `reused` | Existing retained file verified. |
-| 0 | `prepared` | Destination verified; original preserved. |
-| 0 | `finalised` | Original removed after integrity and reference verification. |
-| 2 | `error` | Validation, storage, or reference verification failed. |
+| Exit code | Status      | Meaning                                                      |
+| --------- | ----------- | ------------------------------------------------------------ |
+| 0         | `stored`    | Original copied into pending attachments and verified.       |
+| 0         | `reused`    | Existing retained file verified.                             |
+| 0         | `prepared`  | Destination verified; original preserved.                    |
+| 0         | `finalised` | Original removed after integrity and reference verification. |
+| 2         | `error`     | Validation, storage, or reference verification failed.       |
 
 ## Structural Authority
 
@@ -320,13 +390,13 @@ The script compares the expected index with the existing file without creating o
 
 Interpret the exit code and the structured JSON response returned by the script.
 
-| Exit code | Status | Meaning |
-|---|---|---|
-| 0 | `updated` | Index successfully updated and verified. |
-| 0 | `unchanged` | No update was necessary. |
-| 0 | `valid` | Read-only verification succeeded. |
-| 1 | `outdated` | The index is missing or outdated. |
-| 2 | `error` | Execution or validation failed. |
+| Exit code | Status      | Meaning                                  |
+| --------- | ----------- | ---------------------------------------- |
+| 0         | `updated`   | Index successfully updated and verified. |
+| 0         | `unchanged` | No update was necessary.                 |
+| 0         | `valid`     | Read-only verification succeeded.        |
+| 1         | `outdated`  | The index is missing or outdated.        |
+| 2         | `error`     | Execution or validation failed.          |
 
 - For successful results, continue the authorised operation.
 - For `outdated`, report the discrepancy and update the index only if authorised.

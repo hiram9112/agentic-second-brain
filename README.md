@@ -57,6 +57,7 @@ multi-agent workflow focused on practical knowledge management.
 - Meaningful relationships between existing notes.
 - Deterministic hierarchical index maintenance.
 - Validated note storage and safe Inbox finalisation.
+- Recoverable, explicitly requested note deletion.
 - Explicit attachment retention and verified attachment relocation.
 - Context-aware knowledge retrieval.
 - Human approval for repository restructuring.
@@ -169,7 +170,7 @@ The specialised agent has three independent skills:
 | Skill    | Responsibility                                                   |
 | -------- | ---------------------------------------------------------------- |
 | Capture  | Convert explicitly selected information into Inbox notes.        |
-| Organise | Classify, consolidate and relate notes; maintain the index.      |
+| Organise | Classify, consolidate, relate and discard notes; maintain the index.      |
 | Retrieve | Search and apply stored information without modifying the vault. |
 
 Persistent instructions define the agent's responsibilities,
@@ -179,12 +180,13 @@ Formatting conventions are maintained separately from operational
 procedures.
 
 The skills delegate integrity-sensitive filesystem operations to
-four deterministic Python scripts:
+five deterministic Python scripts:
 
 | Script                   | Responsibility                                 |
 | ------------------------ | ---------------------------------------------- |
 | `save_note.py`           | Validated note creation and content updates.   |
 | `manage_attachment.py`   | Verified attachment storage and relocation.    |
+| `discard_note.py`        | Recoverable removal of explicitly selected notes. |
 | `finalise_inbox_note.py` | Verified removal of processed Inbox entries.   |
 | `rebuild_index.py`       | Deterministic index generation and validation. |
 
@@ -204,6 +206,11 @@ The repository follows Tiago Forte's PARA methodology:
 
 A hierarchical index supports navigation, classification and
 targeted retrieval.
+
+The auxiliary directories `attachments/` and `trash/` are separate
+from the PARA hierarchy. Their contents are not enumerated in the
+index. Explicitly discarded notes remain recoverable in the trash;
+permanent deletion and restoration are manual owner operations.
 
 The directory structure is defined by the owner. The agent may
 propose changes but requires explicit authorisation to apply them.
@@ -306,7 +313,7 @@ a comprehensive security audit.
 ### Automated Validation
 
 The Python scripts have an automated pytest suite covering index
-generation, note storage, attachment management, Inbox finalisation
+generation, note storage, attachment management, note discard, Inbox finalisation
 and deployment receiver operations, including validation failures,
 conflict handling and rollback.
 
@@ -384,6 +391,7 @@ agents/
       second-brain-capture/
       second-brain-organise/
         scripts/
+          discard_note.py
           finalise_inbox_note.py
           rebuild_index.py
       second-brain-retrieve/

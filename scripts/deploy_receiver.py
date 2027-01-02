@@ -30,6 +30,7 @@ ALLOWED_FILES = {
     "scripts/save_note.py",
     "skills/second-brain-capture/SKILL.md",
     "skills/second-brain-organise/SKILL.md",
+    "skills/second-brain-organise/scripts/discard_note.py",
     "skills/second-brain-organise/scripts/finalise_inbox_note.py",
     "skills/second-brain-organise/scripts/rebuild_index.py",
     "skills/second-brain-retrieve/SKILL.md",
@@ -228,6 +229,7 @@ def prepare_runtime() -> None:
     scripts = (
         "scripts/save_note.py",
         "scripts/manage_attachment.py",
+        "skills/second-brain-organise/scripts/discard_note.py",
         "skills/second-brain-organise/scripts/finalise_inbox_note.py",
         "skills/second-brain-organise/scripts/rebuild_index.py",
     )
