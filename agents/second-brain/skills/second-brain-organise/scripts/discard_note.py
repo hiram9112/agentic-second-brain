@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -14,17 +13,10 @@ import save_note as notes
 TRASH_DIRECTORY = "trash"
 
 
-def discard_note(vault: Path, source: str, source_sha256: str) -> dict:
+def discard_note(vault: Path, source: str) -> dict:
     vault = attachments.directory(vault)
-    if not re.fullmatch(r"[0-9a-fA-F]{64}", source_sha256):
-        raise ValueError(
-            "Expected SHA-256 must contain exactly 64 hexadecimal characters"
-        )
-    expected = source_sha256.lower()
-
     original = attachments.regular_file(notes.validate_destination(vault, source))
-    if attachments.sha256(original) != expected:
-        raise ValueError("Note changed since verification; original preserved")
+    expected = attachments.sha256(original)
 
     trash = vault / TRASH_DIRECTORY
     trash.mkdir(exist_ok=True)
@@ -75,11 +67,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, required=True)
     parser.add_argument("--source", required=True)
-    parser.add_argument("--source-sha256", required=True)
     args = parser.parse_args(argv)
 
     try:
-        result = discard_note(args.vault, args.source, args.source_sha256)
+        result = discard_note(args.vault, args.source)
         exit_code = 0
     except (OSError, ValueError, TypeError) as error:
         result = {"success": False, "status": "error", "message": str(error)}

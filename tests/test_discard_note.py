@@ -57,7 +57,7 @@ def test_discard_preserves_content_and_unrelated_files(vault, source):
     index = vault / "index.md"
     index.write_text("Existing index", encoding="utf-8")
 
-    result = discarder.discard_note(vault, source, DIGEST)
+    result = discarder.discard_note(vault, source)
 
     target = vault / result["recovery_path"]
     assert result["success"] is True
@@ -76,11 +76,11 @@ def test_discard_preserves_content_and_unrelated_files(vault, source):
 
 def test_repeated_discard_preserves_previous_version(vault):
     write_note(vault)
-    first = discarder.discard_note(vault, SOURCE, DIGEST)
+    first = discarder.discard_note(vault, SOURCE)
 
     updated = b"Different content."
     write_note(vault, content=updated)
-    second = discarder.discard_note(vault, SOURCE, hashlib.sha256(updated).hexdigest())
+    second = discarder.discard_note(vault, SOURCE)
 
     assert first["recovery_path"] == "trash/ExampleNote.md"
     assert second["recovery_path"] == "trash/ExampleNote-2.md"
@@ -89,12 +89,16 @@ def test_repeated_discard_preserves_previous_version(vault):
     assert not (vault / SOURCE).exists()
 
 
-@pytest.mark.parametrize("digest", ["0" * 64, "invalid", "g" * 64])
-def test_digest_failure_preserves_original(vault, digest):
+def test_initial_digest_failure_preserves_original(vault, monkeypatch):
     original = write_note(vault)
 
-    with pytest.raises(ValueError):
-        discarder.discard_note(vault, SOURCE, digest)
+    def failed_digest(path):
+        raise OSError("Simulated digest failure")
+
+    monkeypatch.setattr(discarder.attachments, "sha256", failed_digest)
+
+    with pytest.raises(OSError, match="Simulated digest failure"):
+        discarder.discard_note(vault, SOURCE)
 
     assert original.read_bytes() == CONTENT
     assert not (vault / "trash").exists()
@@ -118,7 +122,7 @@ def test_invalid_source_is_rejected(vault, source):
     original = write_note(vault)
 
     with pytest.raises(ValueError):
-        discarder.discard_note(vault, source, DIGEST)
+        discarder.discard_note(vault, source)
 
     assert original.read_bytes() == CONTENT
     assert not (vault / "trash").exists()
@@ -126,7 +130,7 @@ def test_invalid_source_is_rejected(vault, source):
 
 def test_missing_source_is_rejected(vault):
     with pytest.raises(ValueError):
-        discarder.discard_note(vault, SOURCE, DIGEST)
+        discarder.discard_note(vault, SOURCE)
 
     assert not (vault / "trash").exists()
 
@@ -151,7 +155,7 @@ def test_symbolic_paths_are_rejected(vault, tmp_path, kind):
         (vault / "trash").symlink_to(outside, target_is_directory=True)
 
     with pytest.raises(ValueError):
-        discarder.discard_note(vault, source, DIGEST)
+        discarder.discard_note(vault, source)
 
     assert external.read_bytes() == CONTENT
     assert list(outside.iterdir()) == [external]
@@ -167,7 +171,7 @@ def test_copy_failure_preserves_original(vault, monkeypatch):
     monkeypatch.setattr(discarder.attachments, "copy_verified", failed_copy)
 
     with pytest.raises(OSError, match="Simulated copy failure"):
-        discarder.discard_note(vault, SOURCE, DIGEST)
+        discarder.discard_note(vault, SOURCE)
 
     assert original.read_bytes() == CONTENT
 
@@ -182,7 +186,7 @@ def test_corrupt_recovery_preserves_original(vault, monkeypatch):
     monkeypatch.setattr(discarder.attachments, "copy_verified", corrupt_copy)
 
     with pytest.raises(OSError, match="Recovery copy verification failed"):
-        discarder.discard_note(vault, SOURCE, DIGEST)
+        discarder.discard_note(vault, SOURCE)
 
     assert original.read_bytes() == CONTENT
 
@@ -199,7 +203,7 @@ def test_source_changed_during_copy_is_preserved(vault, monkeypatch):
     monkeypatch.setattr(discarder.attachments, "copy_verified", change_source)
 
     with pytest.raises(OSError, match="Note changed during verification"):
-        discarder.discard_note(vault, SOURCE, DIGEST)
+        discarder.discard_note(vault, SOURCE)
 
     assert original.read_bytes() == b"New content"
 
@@ -216,7 +220,7 @@ def test_unlink_failure_preserves_both_copies(vault, monkeypatch):
     monkeypatch.setattr(Path, "unlink", failed_unlink)
 
     with pytest.raises(OSError, match="Simulated removal failure"):
-        discarder.discard_note(vault, SOURCE, DIGEST)
+        discarder.discard_note(vault, SOURCE)
 
     assert original.read_bytes() == CONTENT
     copies = list((vault / "trash").glob("ExampleNote.md"))
@@ -231,8 +235,6 @@ def test_cli_reports_success_and_error(vault, capsys):
         str(vault),
         "--source",
         SOURCE,
-        "--source-sha256",
-        DIGEST,
     ]
 
     assert discarder.main(args) == 0
@@ -252,8 +254,8 @@ def test_same_filename_from_different_directories(vault):
     write_note(vault)
     write_note(vault, source)
 
-    first = discarder.discard_note(vault, SOURCE, DIGEST)
-    second = discarder.discard_note(vault, source, DIGEST)
+    first = discarder.discard_note(vault, SOURCE)
+    second = discarder.discard_note(vault, source)
 
     assert first["recovery_path"] == "trash/ExampleNote.md"
     assert second["recovery_path"] == "trash/ExampleNote-2.md"
@@ -281,7 +283,7 @@ def test_occupied_recovery_paths_are_not_replaced(vault, tmp_path):
     previous = trash / "ExampleNote-3.md"
     previous.write_bytes(b"Previous content")
 
-    result = discarder.discard_note(vault, SOURCE, DIGEST)
+    result = discarder.discard_note(vault, SOURCE)
 
     assert result["recovery_path"] == "trash/ExampleNote-4.md"
     assert link.is_symlink()
@@ -301,7 +303,7 @@ def test_concurrent_recovery_collision_preserves_original(vault, monkeypatch):
     monkeypatch.setattr(discarder.attachments, "copy_verified", occupied_target)
 
     with pytest.raises(OSError, match="Unexpected recovery copy"):
-        discarder.discard_note(vault, SOURCE, DIGEST)
+        discarder.discard_note(vault, SOURCE)
 
     assert original.read_bytes() == CONTENT
     assert (vault / "trash" / "ExampleNote.md").read_bytes() == CONTENT

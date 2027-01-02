@@ -28,7 +28,12 @@ information.
 
 ## Preparation
 
-Read:
+For an explicit note discard, follow the Note Discard section directly.
+Load only the information necessary to identify the requested note
+and maintain the index. Do not perform classification or consolidation
+preparation for this operation.
+
+For other organisation operations, read:
 
 - `conventions/note-conventions.md`
 - `conventions/index-conventions.md`
@@ -175,23 +180,25 @@ directory.
 Do not use this procedure to finalise processed Inbox notes. Follow
 the Inbox Finalisation section for that separate operation.
 
-1. Identify the exact requested note using the repository index and
-   targeted Inbox or PARA directory listings when necessary.
-2. Ask for clarification if the intended note cannot be identified
-   unambiguously. Do not request redundant confirmation for a clear,
-   explicitly authorised discard.
-3. Read the selected note and verify its SHA-256 digest before and
-   after the read, following the Inbox Finalisation procedure.
-4. Execute the official discard script from the workspace root:
+1. Identify the exact requested note using its supplied path or
+   targeted Inbox or PARA directory listings. Consult the repository
+   index when necessary.
+2. Read candidate notes only when needed to identify the intended
+   note. Ask for clarification if its identity remains ambiguous.
+   Do not request redundant confirmation for a clear, explicitly
+   authorised discard.
+3. Execute the official discard script from the workspace root:
 
 ```bash
-.venv/bin/python skills/second-brain-organise/scripts/discard_note.py --vault vault --source "00 - Inbox/ExampleNote.md" --source-sha256 "<verified source digest>"
+.venv/bin/python skills/second-brain-organise/scripts/discard_note.py --vault vault --source "00 - Inbox/ExampleNote.md"
 ```
 
-Use the actual vault-relative source path and verified digest.
+Use the actual vault-relative source path. Do not calculate or
+supply SHA-256 digests separately.
 
-The script prepares and verifies a recoverable copy directly in
+The script performs a recoverable transfer directly into
 `vault/trash/`, preserving the original filename when available.
+It calculates and verifies the necessary integrity checks internally.
 If the filename is occupied, it adds a numeric suffix without
 overwriting any existing file. It removes the original only after
 verifying the recovery copy.
@@ -216,11 +223,13 @@ After a successful result:
 - Report the discarded note and its recoverable location.
 
 Do not delete or relocate attachments, modify other notes, or rewrite
-their relationships as part of a discard. Report known affected
-references without claiming that all backlinks have been checked.
+their relationships as part of a discard. Do not search for related
+notes or backlinks. Report any already known affected references.
 
-If the procedure fails, report the failure accurately. Inspect the
-source and recovery location only when the outcome is uncertain.
+If the procedure fails, report the failure accurately, including
+the original tool error and any execution restriction when available.
+Inspect the source and recovery location only when the outcome is
+uncertain.
 Maintain the index if the partial operation changed the vault structure.
 
 Do not use generic deletion commands, shell pipelines, improvised
