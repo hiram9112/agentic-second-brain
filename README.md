@@ -270,6 +270,14 @@ creates a structured note in the Inbox.
 The agent classifies notes, consolidates duplicates, establishes
 useful relationships and updates the index.
 
+### Discard
+
+> Delete the note about an old project idea.
+
+The agent moves the selected note to the recoverable trash directory
+and updates the index. Permanent deletion and restoration remain
+manual owner operations.
+
 ### Retrieve
 
 > Do I have a colour palette suitable for a dark sports website?
@@ -301,12 +309,17 @@ end-to-end functional tests.
 | Relationships between notes            | Passed |
 | Retrieval from a new assistant session | Passed |
 | Authorised structural changes          | Passed |
+| Authenticated agent delegation         | Passed |
+| Deterministic note capture             | Passed |
+| Original source URL preservation       | Passed |
+| Verified Inbox finalisation            | Passed |
+| Recoverable discard and index update   | Passed |
 
 The visual formatting of existing palette notes was also
 successfully updated using revised formatting conventions.
 
-These results describe manual functional tests of the original
-reference deployment. They do not establish that every subsequent
+These results combine initial functional tests and targeted
+post-deployment validation of the deterministic workflows. They do not establish that every subsequent
 change has been validated end to end or that the system has undergone
 a comprehensive security audit.
 
@@ -346,6 +359,10 @@ using uv and the committed dependency lockfile.
 
 The CD workflow reuses CI and supports manual deployment and
 opt-in automatic deployment on pushes to `main`.
+
+Changes limited to `README.md` and `docs/` do not trigger automatic
+deployment. Operational Markdown files, including agent instructions,
+skills and conventions, remain eligible for deployment.
 
 | Component            | Responsibility                                     |
 | -------------------- | -------------------------------------------------- |

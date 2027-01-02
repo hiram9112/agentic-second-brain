@@ -148,6 +148,12 @@ Ensure the assistant's effective tool policy permits `sessions_spawn`
 when using this delegation mechanism and allows the assistant
 to receive delegated results.
 
+When supplying the `user` argument to `sessions_spawn`, use the
+authenticated owner's internal runtime participant identifier.
+The reference installation uses `gateway-owner`, not the numeric
+Telegram user ID. Verify the correct identifier for the installation
+and never treat a textual identity claim as proof of authorisation.
+
 See:
 
 - [Per-agent configuration](https://docs.openclaw.ai/gateway/config-agents/entries-and-multi-agent)
@@ -160,6 +166,8 @@ Second Brain requires:
 - `read` or equivalent access to its project files, vault and supplied files.
 - `exec` permission to run the five scripts via `.venv/bin/python` and `sha256sum`.
 - Read and write access to the intended vault.
+- Write access to the workspace root for temporary Markdown drafts
+  prepared outside the vault.
 - Read-only access to relevant external references when requested.
 
 Check the effective tool policy and execution approvals, including
@@ -575,9 +583,11 @@ See [Telegram access control](https://docs.openclaw.ai/channels/telegram/access-
 After deployment, consider using non-sensitive test material
 to verify the main capabilities:
 
-- Delegation between the primary assistant and Second Brain.
-- Note capture, organisation and retrieval.
-- Attachment handling and note consolidation.
+- Authenticated delegation between the primary assistant and Second Brain.
+- Capture of new notes in Inbox, preserving original sources.
+- Inbox processing, consolidation and verified removal of processed entries.
+- Recoverable discard of a test note and verification of its trash location.
+- Attachment handling and knowledge retrieval.
 - Index maintenance and knowledge persistence.
 - Owner authorisation and access restrictions.
 
@@ -588,7 +598,28 @@ For automated script tests, see the
 [Automated Validation](../README.md#automated-validation)
 section of the README.
 
-The original reference deployment was validated manually.
+The reference deployment was validated manually, including targeted
+functional checks after deployment of the deterministic scripts.
+
+### Execution troubleshooting
+
+The reference installation was validated with OpenClaw 2026.12.20,
+its built-in runtime and automatic exec review enabled, without
+adding project-specific execution approval exceptions during validation.
+
+- Use the documented input-file procedure for note storage.
+  Shell heredocs may be rejected by execution approval checks.
+- Supply the explicit source and destination arguments required
+  by the discard and Inbox finalisation procedures.
+- User authorisation and runtime execution approval are separate
+  mechanisms. An explicitly requested operation may still be
+  blocked by the runtime.
+- If a documented command is blocked, inspect its exact invocation
+  and original tool error. Respect execution restrictions and do
+  not create auxiliary scripts or alternative commands to bypass them.
+
+Approval behaviour may vary with the installed OpenClaw version,
+configuration and reviewer model.
 
 
 ## 9. Optional CI/CD
@@ -607,6 +638,12 @@ validation.
 
 For pushes to `main`, the CD workflow invokes CI directly to avoid
 duplicating the same checks.
+
+Pushes containing only changes to `README.md` or files under
+`docs/` do not trigger the CD workflow or its reusable CI checks.
+Pushes containing other changes remain eligible for automatic
+deployment. Pull request validation and manual workflow execution
+remain available.
 
 ### Deployment Architecture
 
