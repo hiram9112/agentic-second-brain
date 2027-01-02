@@ -190,11 +190,14 @@ the Inbox Finalisation section for that separate operation.
 3. Execute the official discard script from the workspace root:
 
 ```bash
-.venv/bin/python skills/second-brain-organise/scripts/discard_note.py --vault vault --source "00 - Inbox/ExampleNote.md"
+.venv/bin/python skills/second-brain-organise/scripts/discard_note.py --vault vault --source "00 - Inbox/ExampleNote.md" --destination "trash/ExampleNote.md"
 ```
 
-Use the actual vault-relative source path. Do not calculate or
-supply SHA-256 digests separately.
+Supply both the actual vault-relative source path and the explicit
+recovery destination directly inside `trash/`, preserving the original
+filename. Refer to the returned `recovery_path` as the actual destination,
+because the script resolves filename collisions automatically.
+Do not calculate or supply SHA-256 digests separately.
 
 The script performs a recoverable transfer directly into
 `vault/trash/`, preserving the original filename when available.

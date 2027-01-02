@@ -13,16 +13,21 @@ import save_note as notes
 TRASH_DIRECTORY = "trash"
 
 
-def discard_note(vault: Path, source: str) -> dict:
+def discard_note(vault: Path, source: str, destination: str) -> dict:
     vault = attachments.directory(vault)
     original = attachments.regular_file(notes.validate_destination(vault, source))
+    if destination != f"{TRASH_DIRECTORY}/{original.name}":
+        raise ValueError(
+            "Destination must be directly inside trash and preserve the original filename"
+        )
+
     expected = attachments.sha256(original)
 
     trash = vault / TRASH_DIRECTORY
     trash.mkdir(exist_ok=True)
     trash = attachments.directory(trash)
 
-    target = trash / original.name
+    target = trash / Path(destination).name
     counter = 2
 
     while target.exists() or target.is_symlink():
@@ -67,10 +72,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, required=True)
     parser.add_argument("--source", required=True)
+    parser.add_argument("--destination", required=True)
     args = parser.parse_args(argv)
 
     try:
-        result = discard_note(args.vault, args.source)
+        result = discard_note(args.vault, args.source, args.destination)
         exit_code = 0
     except (OSError, ValueError, TypeError) as error:
         result = {"success": False, "status": "error", "message": str(error)}
